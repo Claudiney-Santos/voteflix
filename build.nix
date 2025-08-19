@@ -7,9 +7,9 @@ in
 fs.trace sourceFiles
 
 stdenv.mkDerivation {
-  name = "Projeto Final de Sistemas Distribuídos";
+  name = "voteflix";
   src = fs.toSource {
-    root = ./.;
+    root = ./src;
     fileset = sourceFiles;
   };
   nativeBuildInputs = [ jdk ant ];
