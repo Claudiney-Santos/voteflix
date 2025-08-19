@@ -36,4 +36,4 @@ Sistema de classificação de melhores filmes (VoteFlix);
 ### Análise dos requisitos
 - Banco de Dados?
 - Pré-cadastro de alguma coisa?
-- Cliente Administrador;
+- Cliente Administrador?
