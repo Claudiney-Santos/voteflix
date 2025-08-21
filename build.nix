@@ -1,9 +1,13 @@
-{ stdenv, lib }:
+{
+  stdenv,
+  lib,
+  jdk,
+  ant,
+}:
 let
   fs = lib.fileset;
-  sourceFiles = fs.gitTracked ./.;
+  sourceFiles = fs.intersection ./src (fs.gitTracked ./.);
 in
-
 fs.trace sourceFiles
 
 stdenv.mkDerivation {
