@@ -12,7 +12,7 @@ fs.trace sourceFiles
 
 stdenv.mkDerivation {
   pname = "voteflix";
-  version = "0.1";
+  version = "0.2";
   src = fs.toSource {
     root = ./.;
     fileset = sourceFiles;
