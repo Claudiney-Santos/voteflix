@@ -8,7 +8,7 @@
 }:
 let
   fs = lib.fileset;
-  sourceFiles = fs.intersection (fs.gitTracked ./.) (fs.union ./build.xml ./src);
+  sourceFiles = fs.union ./build.xml ./src;
 in
 fs.trace sourceFiles
 
