@@ -6,7 +6,8 @@ public class Main {
 
         Cliente cliente = new Cliente(servidor);
 
-        String resposta = cliente.enviarMensagem("oi");
-        System.out.println(resposta);
+        GUI gui = new GUI(cliente);
+
+        gui.setVisible(true);
     }
 }
