@@ -12,14 +12,10 @@ Com o `nix` instalado, execute o comando abaixo para compilar o projeto:
 nix-build -A build
 ```
 
-Para executar o projeto, execute o comando:
+Para executar o projeto, execute o arquivo:
 ```bash
-java -jar ./result/bin/VoteFlix.jar
+./result/bin/VoteFlix
 ```
-
-Caso não tenha `jdk` ou caso queira replicar o ambiente para o qual o projeto foi feito,
-é possível usar o comando `nix-shell` para entrar num shell com todas dependências do projeto disponibilizadas.
-Ao entrar no shell, basta executar o comando `java -jar ./result/bin/VoteFlix.jar` para executar o projeto.
 
 ### Ant
 Com o `ant` e o `jdk` instalados, execute o comando:

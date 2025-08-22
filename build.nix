@@ -3,6 +3,8 @@
   lib,
   jdk,
   ant,
+  jre,
+  makeWrapper,
 }:
 let
   fs = lib.fileset;
@@ -17,10 +19,11 @@ stdenv.mkDerivation {
     root = ./.;
     fileset = sourceFiles;
   };
-  nativeBuildInputs = [ jdk ant ];
+  nativeBuildInputs = [ jdk ant makeWrapper ];
   buildPhase = "ant";
   installPhase = ''
-    mkdir -p $out/bin
-    cp ./dist/VoteFlix.jar $out/bin/VoteFlix.jar
+    mkdir -p $out/bin $out/share/voteflix
+    cp ./dist/VoteFlix.jar $out/share/voteflix/VoteFlix.jar
+    makeWrapper ${jre}/bin/java $out/bin/VoteFlix --add-flags "-cp $out/share/voteflix/VoteFlix.jar voteflix.Main"
   '';
 }
