@@ -1,4 +1,4 @@
-package voteflix;
+package org.utfpr.voteflix;
 
 import javax.swing.JFrame;
 

@@ -1,29 +1,28 @@
 {
-  stdenv,
   lib,
-  jdk,
-  ant,
   jre,
+  maven,
   makeWrapper,
 }:
 let
   fs = lib.fileset;
-  sourceFiles = fs.intersection (fs.gitTracked ./.) (fs.union ./build.xml ./src);
+  sourceFiles = fs.intersection (fs.gitTracked ./.) (fs.union ./pom.xml ./src);
+  version = "0.2.1";
 in
 fs.trace sourceFiles
 
-stdenv.mkDerivation {
+maven.buildMavenPackage {
   pname = "voteflix";
-  version = "0.2";
+  version = "${version}";
   src = fs.toSource {
     root = ./.;
     fileset = sourceFiles;
   };
-  nativeBuildInputs = [ jre ant makeWrapper ];
-  buildPhase = "ant";
+  mvnHash = "sha256-jX6JX1O+W0+k7iEXDl+J0k7TrrS7XGAhqbslBeurbto=";
+  nativeBuildInputs = [ jre maven makeWrapper ];
   installPhase = ''
     mkdir -p $out/bin $out/share/voteflix
-    cp ./dist/VoteFlix.jar $out/share/voteflix/VoteFlix.jar
-    makeWrapper ${jre}/bin/java $out/bin/VoteFlix --add-flags "-cp $out/share/voteflix/VoteFlix.jar voteflix.Main"
+    install -Dm644 "target/voteflix-${version}.jar" $out/share/voteflix
+    makeWrapper ${jre}/bin/java $out/bin/voteflix --add-flags "-cp $out/share/voteflix/voteflix-${version}.jar org.utfpr.voteflix.App"
   '';
 }

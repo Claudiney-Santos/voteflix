@@ -1,4 +1,4 @@
-package voteflix;
+package org.utfpr.voteflix;
 
 import java.awt.event.ActionListener;
 import javax.swing.JLabel;

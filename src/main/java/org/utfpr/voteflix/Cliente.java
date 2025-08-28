@@ -1,4 +1,4 @@
-package voteflix;
+package org.utfpr.voteflix;
 
 public class Cliente {
     protected Servidor servidor;

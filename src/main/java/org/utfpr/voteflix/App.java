@@ -1,6 +1,6 @@
-package voteflix;
+package org.utfpr.voteflix;
 
-public class Main {
+public class App {
     static public void main(String[] args) {
         Servidor servidor = new Servidor();
 
