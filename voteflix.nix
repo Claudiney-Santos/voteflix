@@ -19,7 +19,7 @@ stdenv.mkDerivation {
     root = ./.;
     fileset = sourceFiles;
   };
-  nativeBuildInputs = [ jdk ant makeWrapper ];
+  nativeBuildInputs = [ jre ant makeWrapper ];
   buildPhase = "ant";
   installPhase = ''
     mkdir -p $out/bin $out/share/voteflix

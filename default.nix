@@ -8,12 +8,12 @@ let
     overlays    = [];
     inherit system;
   };
-  build = pkgs.callPackage ./build.nix {};
+  voteflix = pkgs.callPackage ./voteflix.nix { };
 in
 {
-  inherit build;
+  inherit voteflix;
   shell = pkgs.mkShellNoCC {
-    inputsFrom = [ build ];
+    inputsFrom = [ voteflix ];
     LOCALE_ARCHIVE = "${pkgs.glibcLocales}/lib/locale/locale-archive";
   };
 }
