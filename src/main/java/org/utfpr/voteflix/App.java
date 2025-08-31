@@ -1,5 +1,7 @@
 package org.utfpr.voteflix;
 
+import org.json.JSONObject;
+
 public class App {
     static public void main(String[] args) {
         Servidor servidor = new Servidor();
@@ -9,5 +11,9 @@ public class App {
         GUI gui = new GUI(cliente);
 
         gui.setVisible(true);
+
+        JSONObject jo = new JSONObject("{ \"abc\" : \"def\" }");
+
+        System.out.println(jo);
     }
 }

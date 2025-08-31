@@ -5,24 +5,25 @@
   makeWrapper,
 }:
 let
-  fs = lib.fileset;
+  fs          = lib.fileset;
   sourceFiles = fs.intersection (fs.gitTracked ./.) (fs.union ./pom.xml ./src);
-  version = "0.2.1";
+  pname       = "voteflix";
+  version     = "0.2.2";
+  jarFile     = "${pname}-${version}.jar";
 in
 fs.trace sourceFiles
 
 maven.buildMavenPackage {
-  pname = "voteflix";
-  version = "${version}";
+  inherit pname version;
   src = fs.toSource {
     root = ./.;
     fileset = sourceFiles;
   };
-  mvnHash = "sha256-jX6JX1O+W0+k7iEXDl+J0k7TrrS7XGAhqbslBeurbto=";
+  mvnHash = "sha256-sdY1eAap8cFkSZJK/AF34er7n93nsllaofqnqLfULxM=";
   nativeBuildInputs = [ jre maven makeWrapper ];
   installPhase = ''
-    mkdir -p $out/bin $out/share/voteflix
-    install -Dm644 "target/voteflix-${version}.jar" $out/share/voteflix
-    makeWrapper ${jre}/bin/java $out/bin/voteflix --add-flags "-cp $out/share/voteflix/voteflix-${version}.jar org.utfpr.voteflix.App"
+    mkdir -p $out/bin $out/share/java
+    install -Dm644 "target/${jarFile}" $out/share/java
+    makeWrapper ${jre}/bin/java $out/bin/${pname} --add-flags "-jar $out/share/java/${jarFile}"
   '';
 }
