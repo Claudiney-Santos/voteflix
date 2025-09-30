@@ -9,11 +9,11 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.event.ActionEvent;
 
-public class GUIMenu extends GUIPanel implements ActionListener {
+public class GUIMenuCliente extends GUIPanelCliente implements ActionListener {
     protected JLabel responseLabel;
     protected JTextField inputTextField;
 
-    GUIMenu(Cliente cliente) {
+    GUIMenuCliente(Cliente cliente) {
         super(cliente);
         this.setLayout(new GridBagLayout());
 
