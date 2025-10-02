@@ -1,6 +1,7 @@
 package org.utfpr.voteflix;
 
 import org.json.JSONObject;
+import java.nio.CharBuffer;
 import java.io.*;
 import java.net.*;
 
@@ -9,11 +10,15 @@ public class AppCliente extends Thread {
     private static Socket echoSocket;
     private static PrintWriter out;
     private static BufferedReader in;
+    static private String servidorIp;
+    static private int servidorPorta;
 
     static public void main(String[] args) {
         echoSocket = null;
         out = null;
         in = null;
+        servidorIp = null;
+        servidorPorta = -1;
 
         guiCliente = new GUICliente(() -> {
             // if(out != null)
@@ -32,6 +37,8 @@ public class AppCliente extends Thread {
                 echoSocket = new Socket(endereco, porta);
                 out = new PrintWriter(echoSocket.getOutputStream(), true);
                 in = new BufferedReader(new InputStreamReader(echoSocket.getInputStream()));
+                servidorIp = endereco;
+                servidorPorta = porta;
                 irParaTelaLogin();
             } catch (UnknownHostException e) {
                 guiCliente.reportarErro("Host " + endereco + " nao encontrado!");
@@ -46,9 +53,17 @@ public class AppCliente extends Thread {
     static public void irParaTelaLogin() {
         guiCliente.telaLogin(mensagem -> {
             try {
-                out.println(mensagem);
-                String mensagemRecebida = in.readLine();
+                if(out == null || in == null) {
+                    guiCliente.reportarErro("Cliente não conectado ao servidor.");
+                    irParaTelaConectarServidor();
+                    return;
+                }
+                CharBuffer inputBuffer = CharBuffer.allocate(65535);
+                out.printf(mensagem);
                 System.out.println("Mensagem enviada ao servidor: " + mensagem);
+                inputBuffer.clear();
+                in.read(inputBuffer);
+                String mensagemRecebida = inputBuffer.flip().toString();
                 System.out.println("Mensagem recebida do servidor: " + mensagemRecebida);
                 guiCliente.mostrarMensagem("Mensagem recebida do servidor: " + mensagemRecebida);
                 if(mensagem.toUpperCase().equals("BYE")) {
