@@ -26,7 +26,8 @@ public class TCPCliente extends SwingWorker<String, Void> {
         CharBuffer inputBuffer = CharBuffer.allocate(65535);
         out.printf(mensagem);
         inputBuffer.clear();
-        in.read(inputBuffer);
+        if(in.read(inputBuffer) == -1)
+            throw new IOException("Conexão fechada pelo servidor.");
         String mensagemRecebida = inputBuffer.flip().toString();
         return mensagemRecebida;
         // System.out.println("Mensagem recebida do servidor: " + mensagemRecebida);

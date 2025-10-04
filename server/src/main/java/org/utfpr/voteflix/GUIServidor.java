@@ -8,6 +8,8 @@ import java.util.HashMap;
 import org.utfpr.voteflix.Util;
 
 public class GUIServidor extends JFrame {
+    static protected Box logsBox;
+
     interface OnPressedBotaoIniciarServidor {
         void onPressed(int porta);
     }
@@ -17,9 +19,11 @@ public class GUIServidor extends JFrame {
         this.setSize(700, 600);
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         this.setVisible(true);
+        logsBox = null;
     }
 
     public void telaSetup(OnPressedBotaoIniciarServidor callbackIniciarServidor) {
+        logsBox = null;
         JPanel painelSetup = new JPanel();
 
         JLabel labelPorta = new JLabel("Porta do Servidor: ");
@@ -72,9 +76,25 @@ public class GUIServidor extends JFrame {
         painelMenu.add(labelInfo);
         painelMenu.add(botaoInterfaces);
 
+        logsBox = Box.createVerticalBox();
+        JScrollPane scrollPane = new JScrollPane(logsBox);
+        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
+        scrollPane.setPreferredSize(new java.awt.Dimension(650, 400));
+        painelMenu.add(scrollPane);
+
         this.setContentPane(painelMenu);
         this.repaint();
         this.revalidate();
+    }
+
+    public void adicionarAoLog(String mensagem) {
+        if (logsBox != null) {
+            JLabel novaLinha = new JLabel(mensagem);
+            logsBox.add(novaLinha);
+            logsBox.revalidate();
+            JScrollBar vertical = ((JScrollPane) logsBox.getParent().getParent()).getVerticalScrollBar();
+            vertical.setValue(vertical.getMaximum());
+        }
     }
 
     public void reportarErro(String mensagem) {
