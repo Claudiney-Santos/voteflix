@@ -62,19 +62,6 @@ public class GUIServidor extends JFrame {
                     interfacesInfo.append(iface).append(": ").append(ips.get(iface)).append("<br>");
                 }
                 interfacesInfo.append("<br>Porta: ").append(serverSocket.getLocalPort()).append("<br>");
-                
-                // Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
-                // while (interfaces.hasMoreElements()) {
-                //     NetworkInterface ni = interfaces.nextElement();
-                //     interfacesInfo.append(ni.getName()).append("<br>");
-                //     Enumeration<InetAddress> addresses = ni.getInetAddresses();
-                //     while (addresses.hasMoreElements()) {
-                //         InetAddress addr = addresses.nextElement();
-                //         interfacesInfo.append(addr.getHostAddress()).append("<br>");
-                //     }
-                //     interfacesInfo.append("<br><br>");
-                // }
-                // interfacesInfo.append("Porta: " + serverSocket.getLocalPort());
             } catch (SocketException ex) {
                 interfacesInfo.append("Erro ao obter interfaces de rede: ").append(ex.getMessage());
             }

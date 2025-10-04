@@ -10,10 +10,16 @@ import java.io.*;
 */
 public class TCPServidor extends Thread {
     protected Socket clientSocket;
+    protected OnMessageReceived onMessageReceived;
+
+    interface OnMessageReceived {
+        String messageReceived(String message);
+    }
 
     // Constructor
-    public TCPServidor(Socket clientSocket) {
+    public TCPServidor(Socket clientSocket, OnMessageReceived onMessageReceived) {
         this.clientSocket = clientSocket;
+        this.onMessageReceived = onMessageReceived;
         start();
     }
 
@@ -31,20 +37,19 @@ public class TCPServidor extends Thread {
             CharBuffer inputBuffer = CharBuffer.allocate(65535);
             String input;
 
-            while(in != null && out != null) {
+            while(clientSocket != null && in != null && out != null) {
                 System.out.println("Aguardando dados do cliente...");
                 inputBuffer.clear();
                 if(in.read(inputBuffer) == -1)
                     break;
-                System.out.println("Buffer recebido com " + inputBuffer.position() + " caracteres.");
+                // System.out.println("Buffer recebido com " + inputBuffer.position() + " caracteres.");
                 input = inputBuffer.flip().toString();
-                String resposta = input.toUpperCase();
-                System.out.println("Servidor recebeu: " + input);
-                System.out.println("Servidor enviou: " + resposta);
-                out.printf(resposta);
+                String resposta = onMessageReceived.messageReceived(input);
 
-                if (resposta.equals("BYE"))
+                if(resposta == null)
                     break;
+
+                out.printf(resposta);
             }
 
             if(out != null)

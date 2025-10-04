@@ -45,8 +45,14 @@ public class AppServidor extends Thread {
         try {
             while (true) {
                 Socket clientSocket = serverSocket.accept();
-                new TCPServidor(clientSocket);
-                clientesConectados.add(clientSocket);
+                new TCPServidor(clientSocket, message -> {
+                    String resposta = message.toUpperCase();
+                    System.out.println("Servidor recebeu: " + message);
+                    if(message.toUpperCase().equals("BYE"))
+                        return null;
+                    System.out.println("Servidor enviou: " + resposta);
+                    return resposta;
+                });
                 System.out.println("Novo cliente conectado: " + clientSocket.getRemoteSocketAddress());
             }
         } catch (IOException e) {

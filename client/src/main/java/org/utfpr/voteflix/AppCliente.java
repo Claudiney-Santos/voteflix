@@ -1,17 +1,16 @@
 package org.utfpr.voteflix;
 
-import org.json.JSONObject;
-import java.nio.CharBuffer;
+import org.json.*;
 import java.io.*;
 import java.net.*;
 
-public class AppCliente extends Thread {
-    private static GUICliente guiCliente;
-    private static Socket echoSocket;
-    private static PrintWriter out;
-    private static BufferedReader in;
-    static private String servidorIp;
-    static private int servidorPorta;
+public class AppCliente {
+    static protected GUICliente guiCliente;
+    static protected Socket echoSocket;
+    static protected PrintWriter out;
+    static protected BufferedReader in;
+    static protected String servidorIp;
+    static protected int servidorPorta;
 
     static public void main(String[] args) {
         echoSocket = null;
@@ -58,14 +57,7 @@ public class AppCliente extends Thread {
                     irParaTelaConectarServidor();
                     return;
                 }
-                CharBuffer inputBuffer = CharBuffer.allocate(65535);
-                out.printf(mensagem);
-                System.out.println("Mensagem enviada ao servidor: " + mensagem);
-                inputBuffer.clear();
-                in.read(inputBuffer);
-                String mensagemRecebida = inputBuffer.flip().toString();
-                System.out.println("Mensagem recebida do servidor: " + mensagemRecebida);
-                guiCliente.mostrarMensagem("Mensagem recebida do servidor: " + mensagemRecebida);
+                new TCPCliente(mensagem, out, in, guiCliente).execute();
                 if(mensagem.toUpperCase().equals("BYE")) {
                     fecharConexoes();
                     irParaTelaConectarServidor();
@@ -90,32 +82,4 @@ public class AppCliente extends Thread {
             guiCliente.reportarErro("Erro ao fechar conexões: " + e.getMessage());
         }
     }
-
-    // @Override
-    // public void run() {
-    //     while (true) {
-    //         try {
-    //             String mensagem = in.readLine();
-    //             if (mensagem != null) {
-    //                 JSONObject json = new JSONObject(mensagem);
-    //                 String tipo = json.getString("tipo");
-    //
-    //                 switch (tipo) {
-    //                     case "mensagem":
-    //                         String conteudo = json.getString("conteudo");
-    //                         System.out.println("Mensagem do servidor: " + conteudo);
-    //                         break;
-    //                     case "atualizacao":
-    //                         // Processar atualização
-    //                         break;
-    //                     default:
-    //                         System.out.println("Tipo de mensagem desconhecido: " + tipo);
-    //                 }
-    //             }
-    //         } catch (IOException e) {
-    //             System.err.println("Erro ao ler do servidor: " + e.getMessage());
-    //             break;
-    //         }
-    //     }
-    // }
 }
