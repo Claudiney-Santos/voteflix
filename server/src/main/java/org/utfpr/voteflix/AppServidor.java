@@ -4,11 +4,16 @@ import java.io.IOException;
 import java.net.*;
 import java.util.ArrayList;
 
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+
 import org.json.JSONException;
 import org.json.JSONObject;
 
-public class AppServidor extends Thread {
+public class AppServidor extends SwingWorker<Void, Void> {
     static protected GUIServidor guiServidor;
+    static protected ProcessamentoServidor processamentoServidor;
+
     static protected ArrayList<String> logs;
 
     protected ServerSocket serverSocket;
@@ -19,9 +24,8 @@ public class AppServidor extends Thread {
         System.out.println("Hello World, Server!");
         guiServidor = new GUIServidor();
         guiServidor.setCallbackIniciarServidor(porta -> {
-            ServerSocket serverSocket = null;
             try {
-                serverSocket = new ServerSocket(porta);
+                ServerSocket serverSocket = new ServerSocket(porta);
                 System.out.println("Servidor iniciado na porta " + porta);
                 new AppServidor(serverSocket);
                 guiServidor.setPorta(porta);
@@ -30,6 +34,14 @@ public class AppServidor extends Thread {
                 reportarErro("Erro ao iniciar o servidor: " + e.getMessage());
             }
         });
+
+        processamentoServidor = new ProcessamentoServidor();
+        processamentoServidor.setCallbackOnLogin(id ->
+            SwingUtilities.invokeLater((() -> {
+                adicionarAoLog("Usuário " + id + " logou com sucesso.");
+            })
+        ));
+
         irTelaSetup();
     }
 
@@ -49,23 +61,25 @@ public class AppServidor extends Thread {
 
     AppServidor(ServerSocket serverSocket) {
         this.serverSocket = serverSocket;
-        start();
+        // start();
+        execute();
     }
 
-    /**
-    * Override java.language.Thread
-    */
     @Override
-    public void run() {
+    public Void doInBackground() {
         try {
             while (true) {
                 Socket clientSocket = serverSocket.accept();
                 new TCPServidor(clientSocket, message -> {
-                    adicionarAoLog("Recebeu: " + message);
-                    RespostaProcessamento resposta = ProcessamentoServidor.processarMensagem(message);;
-                    if(resposta.getErro() != null)
-                        adicionarAoLog("Erro ao processar mensagem: " + resposta.getErro());
-                    adicionarAoLog("Enviou: " + resposta.getResposta());
+                    RespostaProcessamento resposta = processamentoServidor.processarMensagem(message);;
+                    SwingUtilities.invokeLater(new Runnable() {
+                        public void run() {
+                            adicionarAoLog("Recebeu: " + message);
+                            if(resposta.getErro() != null)
+                                adicionarAoLog("Erro ao processar mensagem: " + resposta.getErro());
+                            adicionarAoLog("Enviou: " + resposta.getResposta());
+                        }
+                    });
                     return resposta.getResposta();
                 });
                 System.out.println("Novo cliente conectado: " + clientSocket.getRemoteSocketAddress());
@@ -80,5 +94,6 @@ public class AppServidor extends Thread {
                 reportarErro("Erro ao fechar o servidor: " + e.getMessage());
             }
         }
+        return null;
     }
 }

@@ -3,7 +3,21 @@ package org.utfpr.voteflix;
 import org.json.*;
 
 public class ProcessamentoServidor {
-    static public RespostaProcessamento processarMensagem(String mensagem) {
+    protected CallbackOnLogin callbackOnLogin;
+
+    public interface CallbackOnLogin {
+        void onLogin(String id);
+    }
+
+    ProcessamentoServidor() {
+        this.callbackOnLogin = null;
+    }
+
+    public void setCallbackOnLogin(CallbackOnLogin callback) {
+        this.callbackOnLogin = callback;
+    }
+
+    public RespostaProcessamento processarMensagem(String mensagem) {
         RespostaProcessamento resposta = new RespostaProcessamento();
         JSONObject respostaJson = new JSONObject();
         respostaJson.put("status", "500");
@@ -13,9 +27,11 @@ public class ProcessamentoServidor {
                 case "LOGIN":
                     String usuario = json.getString("usuario");
                     String senha = json.getString("senha");
-                    if (usuario.equals("admin") && senha.equals("admin")) {
+                    try {
+                        processarLogin(usuario, senha);
                         respostaJson.put("status", "200");
-                    } else {
+                    } catch (Exception e) {
+                        resposta.setErro(e);
                         respostaJson.put("status", "401");
                     }
                     break;
@@ -28,5 +44,16 @@ public class ProcessamentoServidor {
         }
         resposta.setResposta(respostaJson.toString());
         return resposta;
+    }
+
+    protected void processarLogin(String usuario, String senha) throws Exception {
+        boolean ehValido = false;
+        if (usuario.equals("admin") && senha.equals("admin")) {
+            ehValido = true;
+        }
+        if(ehValido && callbackOnLogin != null)
+            callbackOnLogin.onLogin(usuario);
+        else if(!ehValido)
+            throw new Exception("Usuário ou senha inválidos.");
     }
 }

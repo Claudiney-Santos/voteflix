@@ -1,6 +1,5 @@
 package org.utfpr.voteflix;
 
-import org.utfpr.voteflix.Util;
 import javax.swing.*;
 import java.awt.event.*;
 import java.util.regex.Pattern;

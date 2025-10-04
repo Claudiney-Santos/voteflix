@@ -1,16 +1,12 @@
 package org.utfpr.voteflix;
 
 import javax.swing.*;
-import java.net.*;
-import java.util.Enumeration;
+import java.net.SocketException;
 import java.util.HashMap;
-
-import org.utfpr.voteflix.Util;
 
 public class GUIServidor extends JFrame {
     protected Box logsBox;
     protected int porta;
-
     protected OnPressedBotaoIniciarServidor callbackIniciarServidor;
 
     interface OnPressedBotaoIniciarServidor {
@@ -41,10 +37,6 @@ public class GUIServidor extends JFrame {
 
     public void setCallbackIniciarServidor(OnPressedBotaoIniciarServidor callback) {
         this.callbackIniciarServidor = callback;
-    }
-
-    public OnPressedBotaoIniciarServidor getCallbackIniciarServidor() {
-        return this.callbackIniciarServidor;
     }
 
     public void telaSetup() {
