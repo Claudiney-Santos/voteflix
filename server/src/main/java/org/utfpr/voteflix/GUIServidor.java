@@ -8,21 +8,46 @@ import java.util.HashMap;
 import org.utfpr.voteflix.Util;
 
 public class GUIServidor extends JFrame {
-    static protected Box logsBox;
+    protected Box logsBox;
+    protected int porta;
+
+    protected OnPressedBotaoIniciarServidor callbackIniciarServidor;
 
     interface OnPressedBotaoIniciarServidor {
         void onPressed(int porta);
     }
 
-    GUIServidor() {
+    GUIServidor(OnPressedBotaoIniciarServidor callbackIniciarServidor) {
         super("VoteFlix - Servidor");
         this.setSize(700, 600);
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         this.setVisible(true);
         logsBox = null;
+        porta = -1;
+        this.callbackIniciarServidor = callbackIniciarServidor;
     }
 
-    public void telaSetup(OnPressedBotaoIniciarServidor callbackIniciarServidor) {
+    GUIServidor() {
+        this(null);
+    }
+
+    public void setPorta(int porta) {
+        this.porta = porta;
+    }
+
+    public int getPorta() {
+        return this.porta;
+    }
+
+    public void setCallbackIniciarServidor(OnPressedBotaoIniciarServidor callback) {
+        this.callbackIniciarServidor = callback;
+    }
+
+    public OnPressedBotaoIniciarServidor getCallbackIniciarServidor() {
+        return this.callbackIniciarServidor;
+    }
+
+    public void telaSetup() {
         logsBox = null;
         JPanel painelSetup = new JPanel();
 
@@ -51,7 +76,7 @@ public class GUIServidor extends JFrame {
         this.revalidate();
     }
 
-    public void telaMenuServidor(ServerSocket serverSocket) {
+    public void telaMenuServidor() {
         JPanel painelMenu = new JPanel();
 
         JLabel labelInfo = new JLabel("Servidor em execução. Aguardando conexões...");
@@ -65,7 +90,7 @@ public class GUIServidor extends JFrame {
                 for (String iface : ips.keySet()) {
                     interfacesInfo.append(iface).append(": ").append(ips.get(iface)).append("<br>");
                 }
-                interfacesInfo.append("<br>Porta: ").append(serverSocket.getLocalPort()).append("<br>");
+                interfacesInfo.append("<br>Porta: ").append(porta).append("<br>");
             } catch (SocketException ex) {
                 interfacesInfo.append("Erro ao obter interfaces de rede: ").append(ex.getMessage());
             }

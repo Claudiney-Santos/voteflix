@@ -46,10 +46,10 @@ public class TCPServidor extends Thread {
                 input = inputBuffer.flip().toString();
                 String resposta = onMessageReceived.messageReceived(input);
 
+                out.printf(resposta);
+
                 if(resposta == null)
                     break;
-
-                out.printf(resposta);
             }
 
             if(out != null)

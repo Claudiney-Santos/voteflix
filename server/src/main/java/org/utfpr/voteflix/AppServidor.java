@@ -5,31 +5,44 @@ import java.net.*;
 import java.util.ArrayList;
 
 public class AppServidor extends Thread {
-    static private GUIServidor guiServidor;
-    static private ArrayList<Socket> clientesConectados;
+    static protected GUIServidor guiServidor;
+    static protected ArrayList<String> logs;
 
-    private ServerSocket serverSocket;
+    protected ServerSocket serverSocket;
 
-    public static void main(String[] args) {
-        clientesConectados = new ArrayList<Socket>();
+    static public void main(String[] args) {
+        logs = new ArrayList<String>();
 
         System.out.println("Hello World, Server!");
         guiServidor = new GUIServidor();
-        irTelaSetup();
-    }
-
-    static public void irTelaSetup() {
-        guiServidor.telaSetup(porta -> {
+        guiServidor.setCallbackIniciarServidor(porta -> {
             ServerSocket serverSocket = null;
             try {
                 serverSocket = new ServerSocket(porta);
                 System.out.println("Servidor iniciado na porta " + porta);
                 new AppServidor(serverSocket);
-                guiServidor.telaMenuServidor(serverSocket);
+                guiServidor.setPorta(porta);
+                guiServidor.telaMenuServidor();
             } catch (Exception e) {
-                guiServidor.reportarErro("Erro ao iniciar o servidor: " + e.getMessage());
+                reportarErro("Erro ao iniciar o servidor: " + e.getMessage());
             }
         });
+        irTelaSetup();
+    }
+
+    static public void irTelaSetup() {
+        guiServidor.telaSetup();
+    }
+
+    static public void adicionarAoLog(String log) {
+        logs.add(log);
+        guiServidor.adicionarAoLog(log);
+    }
+
+    static public void reportarErro(String erro) {
+        logs.add(erro);
+        guiServidor.adicionarAoLog(erro);
+        guiServidor.reportarErro(erro);
     }
 
     AppServidor(ServerSocket serverSocket) {
@@ -47,22 +60,22 @@ public class AppServidor extends Thread {
                 Socket clientSocket = serverSocket.accept();
                 new TCPServidor(clientSocket, message -> {
                     String resposta = message.toUpperCase();
-                    guiServidor.adicionarAoLog("Servidor recebeu: " + message);
+                    adicionarAoLog("Servidor recebeu: " + message);
                     if(message.toUpperCase().equals("BYE"))
                         return null;
-                    guiServidor.adicionarAoLog("Servidor enviou: " + resposta);
+                    adicionarAoLog("Servidor enviou: " + resposta);
                     return resposta;
                 });
                 System.out.println("Novo cliente conectado: " + clientSocket.getRemoteSocketAddress());
             }
         } catch (IOException e) {
-            guiServidor.reportarErro("Erro ao aceitar conexões: " + e.getMessage());
+            reportarErro("Erro ao aceitar conexões: " + e.getMessage());
             irTelaSetup();
         } finally {
             try {
                 serverSocket.close();
             } catch (IOException e) {
-                guiServidor.reportarErro("Erro ao fechar o servidor: " + e.getMessage());
+                reportarErro("Erro ao fechar o servidor: " + e.getMessage());
             }
         }
     }
