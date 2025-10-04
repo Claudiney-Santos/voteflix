@@ -25,11 +25,7 @@ public class AppCliente {
             fecharConexoes();
         });
 
-        irParaTelaConectarServidor();
-    }
-
-    static public void irParaTelaConectarServidor() {
-        guiCliente.telaConectarServidor((endereco, porta) -> {
+        guiCliente.setCallbackConectarServidor((endereco, porta) -> {
             System.out.println("Tentando conectar ao servidor em " + endereco + ":" + porta);
 
             try {
@@ -47,10 +43,8 @@ public class AppCliente {
                 // System.exit(1);
             }
         });
-    }
 
-    static public void irParaTelaLogin() {
-        guiCliente.telaLogin(mensagem -> {
+        guiCliente.setCallbackEnviarMensagem(mensagem -> {
             try {
                 if(out == null || in == null) {
                     guiCliente.reportarErro("Cliente não conectado ao servidor.");
@@ -67,6 +61,16 @@ public class AppCliente {
                 guiCliente.reportarErro("Erro ao enviar mensagem: " + e.getMessage());
             }
         });
+
+        irParaTelaConectarServidor();
+    }
+
+    static public void irParaTelaConectarServidor() {
+        guiCliente.telaConectarServidor();
+    }
+
+    static public void irParaTelaLogin() {
+        guiCliente.telaLogin();
     }
 
     static public void fecharConexoes() {

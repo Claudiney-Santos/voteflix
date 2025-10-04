@@ -4,6 +4,9 @@ import java.io.IOException;
 import java.net.*;
 import java.util.ArrayList;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 public class AppServidor extends Thread {
     static protected GUIServidor guiServidor;
     static protected ArrayList<String> logs;
@@ -40,8 +43,7 @@ public class AppServidor extends Thread {
     }
 
     static public void reportarErro(String erro) {
-        logs.add(erro);
-        guiServidor.adicionarAoLog(erro);
+        adicionarAoLog(erro);
         guiServidor.reportarErro(erro);
     }
 
@@ -59,12 +61,12 @@ public class AppServidor extends Thread {
             while (true) {
                 Socket clientSocket = serverSocket.accept();
                 new TCPServidor(clientSocket, message -> {
-                    String resposta = message.toUpperCase();
-                    adicionarAoLog("Servidor recebeu: " + message);
-                    if(message.toUpperCase().equals("BYE"))
-                        return null;
-                    adicionarAoLog("Servidor enviou: " + resposta);
-                    return resposta;
+                    adicionarAoLog("Recebeu: " + message);
+                    RespostaProcessamento resposta = ProcessamentoServidor.processarMensagem(message);;
+                    if(resposta.getErro() != null)
+                        adicionarAoLog("Erro ao processar mensagem: " + resposta.getErro());
+                    adicionarAoLog("Enviou: " + resposta.getResposta());
+                    return resposta.getResposta();
                 });
                 System.out.println("Novo cliente conectado: " + clientSocket.getRemoteSocketAddress());
             }

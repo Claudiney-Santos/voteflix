@@ -1,12 +1,20 @@
 package org.utfpr.voteflix;
 
+import org.utfpr.voteflix.Util;
 import javax.swing.*;
 import java.awt.event.*;
 import java.util.regex.Pattern;
 
 public class GUICliente extends JFrame {
+    protected OnPressedBotaoConectarServidor callbackConectarServidor;
+    protected OnPressedBotaoEnviarMensagem callbackEnviarMensagem;
+
     interface OnPressedBotaoConectarServidor {
         void onPressed(String endereco, int porta);
+    }
+
+    interface OnClosedWindow {
+        void onClosed();
     }
 
     GUICliente() {
@@ -14,10 +22,6 @@ public class GUICliente extends JFrame {
         setSize(700, 600);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setVisible(true);
-    }
-
-    interface OnClosedWindow {
-        void onClosed();
     }
 
     GUICliente(OnClosedWindow callbackClosedWindow) {
@@ -41,7 +45,23 @@ public class GUICliente extends JFrame {
         });
     }
 
-    public void telaConectarServidor(OnPressedBotaoConectarServidor callbackConectarServidor) {
+    public void setCallbackConectarServidor(OnPressedBotaoConectarServidor callback) {
+        this.callbackConectarServidor = callback;
+    }
+
+    public OnPressedBotaoConectarServidor getCallbackConectarServidor() {
+        return this.callbackConectarServidor;
+    }
+
+    public void setCallbackEnviarMensagem(OnPressedBotaoEnviarMensagem callback) {
+        this.callbackEnviarMensagem = callback;
+    }
+
+    public OnPressedBotaoEnviarMensagem getCallbackEnviarMensagem() {
+        return this.callbackEnviarMensagem;
+    }
+
+    public void telaConectarServidor() {
         JPanel painelConectarServidor = new JPanel();
 
         JLabel labelEndereco = new JLabel("Endereço IP do Servidor: ");
@@ -55,14 +75,18 @@ public class GUICliente extends JFrame {
         botaoConectar.addActionListener(e -> {
             String endereco = campoEndereco.getText();
             String portaTexto = campoPorta.getText();
-            Pattern ipPattern = Pattern.compile("[0-9]{1,3}(\\.[0-9]{1,3}){3}");
-            if (!ipPattern.matcher(endereco).matches()) {
+    
+            if (!Util.isIpv4Address(endereco)) {
                 reportarErro("Por favor, insira um endereço IP válido.");
                 return;
             }
             int porta;
             try {
                 porta = Integer.parseInt(portaTexto);
+                if(porta < 1 || porta > 65535) {
+                    reportarErro("Por favor, insira um número de porta entre 1 e 65535.");
+                    return;
+                }
                 callbackConectarServidor.onPressed(endereco, porta);
             } catch (NumberFormatException ex) {
                 reportarErro("Por favor, insira um número de porta válido.");
@@ -84,23 +108,41 @@ public class GUICliente extends JFrame {
         void onPressed(String mensagem);
     }
 
-    public void telaLogin(OnPressedBotaoEnviarMensagem callbackEnviarMensagem) {
+    public void telaLogin() {
         JPanel painelLogin = new JPanel();
 
         JLabel labelInfo = new JLabel("Conectado ao servidor. Por favor, faça login.");
 
-        JLabel labelMensagem = new JLabel("Escreva uma mensagem para o servidor:");
-        JTextField campoMensagem = new JTextField(20);
+        JLabel labelUsuario = new JLabel("Usuário: ");
+        JTextField campoUsuario = new JTextField(20);
+        JLabel labelSenha = new JLabel("Senha: ");
+        JPasswordField campoSenha = new JPasswordField(20);
+
         JButton botaoEnviar = new JButton("Enviar");
 
         botaoEnviar.addActionListener(e -> {
-            String mensagem = campoMensagem.getText();
-            callbackEnviarMensagem.onPressed(mensagem);
+            String usuario = campoUsuario.getText();
+            String senha = new String(campoSenha.getPassword());
+            if(usuario.length() < 3 || usuario.length() > 20) {
+                reportarErro("Usuário deve ter entre 3 e 20 caracteres.");
+                return;
+            } else if(senha.length() < 3 || senha.length() > 20) {
+                reportarErro("Senha deve ter entre 3 e 20 caracteres.");
+                return;
+            }
+            RespostaProcessamento resposta = ProcessamentoCliente.logar(usuario, senha);
+            if(resposta.getErro() != null) {
+                reportarErro("Erro ao processar login: " + resposta.getErro().getMessage());
+                return;
+            }
+            callbackEnviarMensagem.onPressed(resposta.getResposta());
         });
 
         painelLogin.add(labelInfo);
-        painelLogin.add(labelMensagem);
-        painelLogin.add(campoMensagem);
+        painelLogin.add(labelUsuario);
+        painelLogin.add(campoUsuario);
+        painelLogin.add(labelSenha);
+        painelLogin.add(campoSenha);
         painelLogin.add(botaoEnviar);
 
         this.setContentPane(painelLogin);
