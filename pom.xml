@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>org.utfpr.voteflix</groupId>
   <artifactId>voteflix</artifactId>
-  <version>0.2.3</version>
+  <version>${VERSION}</version>
   <packaging>pom</packaging>
   <name>voteflix</name>
   <!-- FIXME change it to the project's website -->
