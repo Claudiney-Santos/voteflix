@@ -21,7 +21,7 @@ maven.buildMavenPackage {
     root = ./.;
     fileset = sourceFiles;
   };
-  mvnHash = "sha256-Gjl1hQOWNtxWyrDWj79MnzK3BDPyWx/Yrg99A0/XGzs=";
+  mvnHash = "sha256-nxj+hGo+piXPi0ykHiSDGf/bsaanwgouka8FNqc64Bw=";
   mvnParameters = lib.escapeShellArgs [ "-DVERSION=${version}" ];
   nativeBuildInputs = [ jre maven makeWrapper ];
   installPhase = ''

@@ -4,6 +4,11 @@ import java.util.HashMap;
 import java.net.*;
 import java.util.Enumeration;
 
+import net.harawata.appdirs.AppDirs;
+import net.harawata.appdirs.AppDirsFactory;
+import java.nio.file.FileSystems;
+import java.nio.file.Path;
+
 public class Util {
     static public boolean isIpv4Address(String ip) {
         String ipv4Pattern = "^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3}$";
@@ -24,5 +29,11 @@ public class Util {
             }
         }
         return result;
+    }
+
+    static public String getPath(String file) {
+        AppDirs appDirs = AppDirsFactory.getInstance();
+        Path path = FileSystems.getDefault().getPath(appDirs.getUserDataDir("voteflix", null, null), file);
+        return path.toString();
     }
 }

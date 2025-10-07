@@ -10,6 +10,12 @@ import javax.swing.SwingWorker;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.sql.DriverManager;
+import java.sql.Connection;
+import java.sql.SQLException;
+
+import org.utfpr.voteflix.Util;
+
 public class AppServidor extends SwingWorker<Void, Void> {
     static protected GUIServidor guiServidor;
     static protected ProcessamentoServidor processamentoServidor;
@@ -20,6 +26,16 @@ public class AppServidor extends SwingWorker<Void, Void> {
 
     static public void main(String[] args) {
         logs = new ArrayList<String>();
+
+        try(Connection connection = DatabaseManager.initializeDatabase()) {
+            if (connection != null) {
+                System.out.println("Conectado ao banco de dados SQLite.");
+                System.out.println("Localização do banco: " + DatabaseManager.getDatabasePath());
+            }
+        } catch (SQLException e) {
+            System.out.println("Erro ao conectar ao banco de dados SQLite: " + e.getMessage());
+            return;
+        }
 
         System.out.println("Hello World, Server!");
         guiServidor = new GUIServidor();
