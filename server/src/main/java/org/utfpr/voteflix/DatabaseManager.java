@@ -86,7 +86,7 @@ public class DatabaseManager {
                 // Insert default admin user with password 'admin123'
                 String password = "admin";
                 statement.executeUpdate(
-                    "INSERT INTO users (username, password) VALUES ('admin', '" + password + "')"
+                    "INSERT INTO users (username, password) VALUES ('admin', 'admin')"
                 );
                 System.out.println("Usuário administrador padrão criado: username='admin', password='admin'");
             } else {

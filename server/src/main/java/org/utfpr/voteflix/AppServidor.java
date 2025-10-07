@@ -3,6 +3,8 @@ package org.utfpr.voteflix;
 import java.io.IOException;
 import java.net.*;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
@@ -20,12 +22,12 @@ public class AppServidor extends SwingWorker<Void, Void> {
     static protected GUIServidor guiServidor;
     static protected ProcessamentoServidor processamentoServidor;
 
-    static protected ArrayList<String> logs;
+    static protected List<String> logs;
 
     protected ServerSocket serverSocket;
 
     static public void main(String[] args) {
-        logs = new ArrayList<String>();
+        logs = Collections.synchronizedList(new ArrayList<String>());
 
         try(Connection connection = DatabaseManager.initializeDatabase()) {
             if (connection != null) {
