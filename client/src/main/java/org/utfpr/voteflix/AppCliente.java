@@ -44,6 +44,11 @@ public class AppCliente {
             }
         });
 
+        guiCliente.setCallbackDesconectarServidor(() -> {
+            fecharConexoes();
+            irParaTelaConectarServidor();
+        });
+
         guiCliente.setCallbackEnviarMensagem(mensagem -> {
             try {
                 if(out == null || in == null) {

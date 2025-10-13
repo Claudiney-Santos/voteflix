@@ -2,11 +2,13 @@ package org.utfpr.voteflix;
 
 import javax.swing.*;
 import java.awt.event.*;
-import java.util.regex.Pattern;
 
 public class GUICliente extends JFrame {
     protected OnPressedBotaoConectarServidor callbackConectarServidor;
     protected OnPressedBotaoEnviarMensagem callbackEnviarMensagem;
+
+    protected OnPressedBotaoDesconectarServidor callbackDesconectarServidor;
+    protected JButton botaoDesconectar;
 
     interface OnPressedBotaoConectarServidor {
         void onPressed(String endereco, int porta);
@@ -16,11 +18,28 @@ public class GUICliente extends JFrame {
         void onClosed();
     }
 
+    interface OnPressedBotaoDesconectarServidor {
+        void onPressed();
+    }
+
     GUICliente() {
         super("VoteFlix");
         setSize(700, 600);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setVisible(true);
+
+        this.botaoDesconectar = new JButton("Desconectar");
+        this.botaoDesconectar.addActionListener(e -> {
+            int option = JOptionPane.showConfirmDialog(
+                this, 
+                "Tem certeza de que deseja desconectar do servidor?",
+                "Confirmação",
+                JOptionPane.YES_NO_OPTION, 
+                JOptionPane.QUESTION_MESSAGE);
+            if (option == JOptionPane.YES_OPTION) {
+                callbackDesconectarServidor.onPressed();
+            }
+        });
     }
 
     GUICliente(OnClosedWindow callbackClosedWindow) {
@@ -58,6 +77,10 @@ public class GUICliente extends JFrame {
 
     public OnPressedBotaoEnviarMensagem getCallbackEnviarMensagem() {
         return this.callbackEnviarMensagem;
+    }
+
+    public void setCallbackDesconectarServidor(OnPressedBotaoDesconectarServidor callback) {
+        this.callbackDesconectarServidor = callback;
     }
 
     public void telaConectarServidor() {
@@ -110,8 +133,6 @@ public class GUICliente extends JFrame {
     public void telaLogin() {
         JPanel painelLogin = new JPanel();
 
-        JLabel labelInfo = new JLabel("Conectado ao servidor. Por favor, faça login.");
-
         JLabel labelUsuario = new JLabel("Usuário: ");
         JTextField campoUsuario = new JTextField(20);
         JLabel labelSenha = new JLabel("Senha: ");
@@ -137,7 +158,8 @@ public class GUICliente extends JFrame {
             callbackEnviarMensagem.onPressed(resposta.getResposta());
         });
 
-        painelLogin.add(labelInfo);
+        painelLogin.add(botaoDesconectar);
+
         painelLogin.add(labelUsuario);
         painelLogin.add(campoUsuario);
         painelLogin.add(labelSenha);
