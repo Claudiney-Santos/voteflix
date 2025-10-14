@@ -59,6 +59,9 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 adicionarAoLog("Usuário " + id + " logou com sucesso.");
             })
         ));
+        processamentoServidor.setCallbackOnValidateLogin((username, password) -> {
+            return DatabaseManager.validateUserCredentials(username, password);
+        });
 
         irTelaSetup();
     }

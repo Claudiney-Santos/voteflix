@@ -116,4 +116,63 @@ public class DatabaseManager {
     public static String getDatabasePath() {
         return dbPath;
     }
+
+    public static boolean isUserRegistered(String username) {
+        try (
+            Connection connection = DatabaseManager.getConnection();
+            Statement statement = connection.createStatement();
+        ) {
+            var resultSet = statement.executeQuery(
+                "SELECT COUNT(*) AS count FROM users WHERE username = '" + username + "'"
+            );
+            if (resultSet.next()) {
+                return resultSet.getInt("count") > 0;
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao verificar usuário: " + e.getMessage());
+        }
+        return false;
+    }
+
+    public static void registerUser(String username, String password) throws IllegalArgumentException {
+        if(isUserRegistered(username))
+            throw new IllegalArgumentException("Usuário já registrado: " + username);
+
+        try(
+            Connection connection = DatabaseManager.getConnection();
+            Statement statement = connection.createStatement();
+        ) {
+            var preparedStatement = connection.prepareStatement(
+                "INSERT INTO users (username, password) VALUES (?, ?)"
+            );
+            preparedStatement.setString(1, username);
+            preparedStatement.setString(2, password);
+            preparedStatement.executeUpdate();
+            System.out.println("Usuário registrado com sucesso: " + username);
+        } catch (SQLException e) {
+            System.err.println("Erro ao registrar usuário: " + e.getMessage());
+        }
+    }
+
+    public static int validateUserCredentials(String username, String password) {
+        try (
+            Connection connection = DatabaseManager.getConnection();
+            Statement statement = connection.createStatement();
+        ) {
+            var resultSet = statement.executeQuery(
+                "SELECT password, id FROM users WHERE username = '" + username + "'"
+            );
+            if (resultSet.next()) {
+                String storedPassword = resultSet.getString("password");
+                int id = resultSet.getInt("id");
+                if(storedPassword.equals(password))
+                    return id;
+                else
+                    return -1;
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao validar credenciais: " + e.getMessage());
+        }
+        return -1;
+    }
 }

@@ -4,20 +4,30 @@ import org.json.*;
 
 public class ProcessamentoServidor {
     protected CallbackOnLogin callbackOnLogin;
+    protected CallbackOnValidateLogin callbackOnValidateLogin;
 
     public interface CallbackOnLogin {
         void onLogin(String id);
     }
 
+    public interface CallbackOnValidateLogin {
+        int validateLogin(String username, String password);
+    }
+
     ProcessamentoServidor() {
         this.callbackOnLogin = null;
+        this.callbackOnValidateLogin = null;
     }
 
     public void setCallbackOnLogin(CallbackOnLogin callback) {
         this.callbackOnLogin = callback;
     }
 
-    public RespostaProcessamento processarMensagem(String mensagem) {
+    public void setCallbackOnValidateLogin(CallbackOnValidateLogin callback) {
+        this.callbackOnValidateLogin = callback;
+    }
+
+    public synchronized RespostaProcessamento processarMensagem(String mensagem) {
         RespostaProcessamento resposta = new RespostaProcessamento();
         JSONObject respostaJson = new JSONObject();
         respostaJson.put("status", "500");
@@ -28,7 +38,7 @@ public class ProcessamentoServidor {
                     String usuario = json.getString("usuario");
                     String senha = json.getString("senha");
                     try {
-                        processarLogin(usuario, senha);
+                        int id = processarLogin(usuario, senha);
                         respostaJson.put("status", "200");
                     } catch (Exception e) {
                         resposta.setErro(e);
@@ -46,14 +56,15 @@ public class ProcessamentoServidor {
         return resposta;
     }
 
-    protected void processarLogin(String usuario, String senha) throws Exception {
-        boolean ehValido = false;
-        if (usuario.equals("admin") && senha.equals("admin")) {
-            ehValido = true;
-        }
-        if(ehValido && callbackOnLogin != null)
-            callbackOnLogin.onLogin(usuario);
-        else if(!ehValido)
+    protected int processarLogin(String usuario, String senha) throws Exception {
+        if (callbackOnValidateLogin == null)
+            throw new Exception("Callback de validação de login não foi definido.");
+        if (callbackOnLogin == null)
+            throw new Exception("Callback de login não foi definido.");
+        int id = callbackOnValidateLogin.validateLogin(usuario, senha);
+        if(id < 0)
             throw new Exception("Usuário ou senha inválidos.");
+        callbackOnLogin.onLogin(usuario);
+        return id;
     }
 }
