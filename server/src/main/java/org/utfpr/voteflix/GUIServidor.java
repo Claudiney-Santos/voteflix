@@ -8,9 +8,14 @@ public class GUIServidor extends JFrame {
     protected Box logsBox;
     protected int porta;
     protected OnPressedBotaoIniciarServidor callbackIniciarServidor;
+    protected OnPressedBotaoMostrarUsuarios callbackMostrarUsuarios;
 
     interface OnPressedBotaoIniciarServidor {
         void onPressed(int porta);
+    }
+
+    interface OnPressedBotaoMostrarUsuarios {
+        StringBuilder onPressed();
     }
 
     GUIServidor(OnPressedBotaoIniciarServidor callbackIniciarServidor) {
@@ -37,6 +42,10 @@ public class GUIServidor extends JFrame {
 
     public void setCallbackIniciarServidor(OnPressedBotaoIniciarServidor callback) {
         this.callbackIniciarServidor = callback;
+    }
+
+    public void setCallbackMostrarUsuarios(OnPressedBotaoMostrarUsuarios callback) {
+        this.callbackMostrarUsuarios = callback;
     }
 
     public void telaSetup() {
@@ -90,8 +99,17 @@ public class GUIServidor extends JFrame {
             JOptionPane.showMessageDialog(this, interfacesInfo.toString(), "Interfaces de Rede", JOptionPane.INFORMATION_MESSAGE);
         });
 
+        JButton botaoMostrarUsuarios = new JButton("Mostrar Usuários Conectados");
+        botaoMostrarUsuarios.addActionListener(e -> {
+            if (callbackMostrarUsuarios != null) {
+                StringBuilder usuarios = callbackMostrarUsuarios.onPressed();
+                JOptionPane.showMessageDialog(this, usuarios.toString(), "Usuários Conectados", JOptionPane.INFORMATION_MESSAGE);
+            }
+        });
+
         painelMenu.add(labelInfo);
         painelMenu.add(botaoInterfaces);
+        painelMenu.add(botaoMostrarUsuarios);
 
         logsBox = Box.createVerticalBox();
         JScrollPane scrollPane = new JScrollPane(logsBox);

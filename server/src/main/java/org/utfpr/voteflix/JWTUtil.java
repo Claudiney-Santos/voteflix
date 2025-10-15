@@ -13,6 +13,7 @@ import java.util.Map;
 public class JWTUtil {
     private static final String SECRET_KEY = "NotSoSecretKeyVoteFlix2025-ButGoodEnoughForThisKindOfThing";
     private static final Key key = Keys.hmacShaKeyFor(SECRET_KEY.getBytes());
+    private static final long EXPIRATION_TIME = 1000 * 60 * 60 * 10; // 10 horas
 
     /**
      * Generates a JWT token for a user with username and id
@@ -22,7 +23,7 @@ public class JWTUtil {
      * @return JWT token as a String
      */
     public static String generateToken(String username, int userId) {
-        String funcao = username == "admin" ? "admin" : "user";
+        String funcao = username.equals("admin") ? "admin" : "user";
 
         Map<String, Object> claims = new HashMap<>();
         claims.put("username", username);
@@ -33,6 +34,7 @@ public class JWTUtil {
                 .setClaims(claims)
                 .setSubject(username)
                 .setIssuedAt(new Date(System.currentTimeMillis()))
+                .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
                 .signWith(key, SignatureAlgorithm.HS256)
                 .compact();
     }
@@ -42,19 +44,26 @@ public class JWTUtil {
      * 
      * @param token The JWT token to validate
      * @return Claims object containing the token data
-     * @throws Exception if the token is invalid or expired
      */
-    public static Claims validateToken(String token) throws Exception {
+    public static Claims validateToken(String token) throws io.jsonwebtoken.MalformedJwtException, io.jsonwebtoken.ExpiredJwtException {
         try {
             return Jwts.parserBuilder()
                     .setSigningKey(key)
                     .build()
                     .parseClaimsJws(token)
                     .getBody();
+        } catch (io.jsonwebtoken.ExpiredJwtException e) {
+            throw e; // Token expired
+        } catch (io.jsonwebtoken.MalformedJwtException e) {
+            throw e; // Invalid token
         } catch (Exception e) {
-            throw new Exception("Token inválido ou expirado: " + e.getMessage());
+            throw new io.jsonwebtoken.MalformedJwtException("Invalid token");
         }
     }
+
+/*
+ * 
+ */
 
     /**
      * Extracts the username from a token

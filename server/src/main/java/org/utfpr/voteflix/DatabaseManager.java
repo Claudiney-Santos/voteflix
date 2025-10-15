@@ -193,4 +193,22 @@ public class DatabaseManager {
             System.err.println("Erro ao remover usuário: " + e.getMessage());
         }
     }
+
+    public static void updateUserPassword(String username, String newPassword) {
+        try (
+            Connection connection = DatabaseManager.getConnection();
+            Statement statement = connection.createStatement();
+        ) {
+            int rowsAffected = statement.executeUpdate(
+                "UPDATE users SET password = '" + newPassword + "' WHERE username = '" + username + "'"
+            );
+            if (rowsAffected > 0) {
+                System.out.println("Senha do usuário atualizada com sucesso: " + username);
+            } else {
+                System.out.println("Nenhum usuário encontrado com username: " + username);
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao atualizar senha do usuário: " + e.getMessage());
+        }
+    }
 }

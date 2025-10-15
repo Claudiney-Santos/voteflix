@@ -7,6 +7,10 @@ public class ProcessamentoServidor {
     protected CallbackOnLogout callbackOnLogout;
     protected CallbackValidateLogin callbackValidateLogin;
     protected CallbackValidateLogout callbackValidateLogout;
+    protected CallbackCriarUsuario callbackCriarUsuario;
+    protected CallbackListarUsuarioProprio callbackListarUsuarioProprio;
+    protected CallbackEditarProprioUsuario callbackEditarProprioUsuario;
+    protected CallbackExcluirProprioUsuario callbackExcluirProprioUsuario;
 
     public interface CallbackOnLogin {
         String onLogin(String usuario, int id);
@@ -24,10 +28,31 @@ public class ProcessamentoServidor {
         void validateLogout(String token) throws Exception;
     }
 
+    public interface CallbackCriarUsuario {
+        void criarUsuario(String username, String password) throws Exception;
+    }
+
+    public interface CallbackListarUsuarioProprio {
+        String listarUsuarioProprio(String token) throws Exception;
+    }
+
+    public interface CallbackEditarProprioUsuario {
+        void editarProprioUsuario(String token, String newPassword) throws Exception;
+    }
+
+    public interface CallbackExcluirProprioUsuario {
+        void excluirProprioUsuario(String token) throws Exception;
+    }
+
     ProcessamentoServidor() {
         this.callbackOnLogin = null;
         this.callbackValidateLogin = null;
         this.callbackOnLogout = null;
+        this.callbackValidateLogout = null;
+        this.callbackCriarUsuario = null;
+        this.callbackListarUsuarioProprio = null;
+        this.callbackEditarProprioUsuario = null;
+        this.callbackExcluirProprioUsuario = null;
     }
 
     public void setCallbackOnLogin(CallbackOnLogin callback) {
@@ -44,6 +69,22 @@ public class ProcessamentoServidor {
 
     public void setCallbackValidateLogout(CallbackValidateLogout callback) {
         this.callbackValidateLogout = callback;
+    }
+
+    public void setCallbackCriarUsuario(CallbackCriarUsuario callback) {
+        this.callbackCriarUsuario = callback;
+    }
+
+    public void setCallbackListarUsuarioProprio(CallbackListarUsuarioProprio callback) {
+        this.callbackListarUsuarioProprio = callback;
+    }
+
+    public void setCallbackEditarProprioUsuario(CallbackEditarProprioUsuario callback) {
+        this.callbackEditarProprioUsuario = callback;
+    }
+
+    public void setCallbackExcluirProprioUsuario(CallbackExcluirProprioUsuario callback) {
+        this.callbackExcluirProprioUsuario = callback;
     }
 
     public synchronized RespostaProcessamento processarMensagem(String mensagem) {
@@ -72,6 +113,62 @@ public class ProcessamentoServidor {
                     String token = json.getString("token");
                     try {
                         processarLogout(token);
+                        respostaJson.put("status", "200");
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        respostaJson.put("status", Integer.toString(e.getCodigo()));
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                        respostaJson.put("status", "500");
+                    }
+                    break;
+                case "CRIAR_USUARIO":
+                    String novoUsuario = json.getString("nome");
+                    String novaSenha = json.getString("senha");
+                    try {
+                        processarCriarUsuario(novoUsuario, novaSenha);
+                        respostaJson.put("status", "201");
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        respostaJson.put("status", Integer.toString(e.getCodigo()));
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                        respostaJson.put("status", "500");
+                    }
+                    break;
+                case "LISTAR_USUARIO_PROPRIO":
+                    String tokenListar = json.getString("token");
+                    try {
+                        String username = processarListarUsuarioProprio(tokenListar);
+                        respostaJson.put("status", "200");
+                        respostaJson.put("usuario", username);
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        respostaJson.put("status", Integer.toString(e.getCodigo()));
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                        respostaJson.put("status", "500");
+                    }
+                    break;
+                case "EDITAR_PROPRIO_USUARIO":
+                    String tokenEditar = json.getString("token");
+                    JSONObject usuarioObject = json.getJSONObject("usuario");
+                    novaSenha = usuarioObject.getString("senha");
+                    try {
+                        processarEditarProprioUsuario(tokenEditar, novaSenha);
+                        respostaJson.put("status", "200");
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        respostaJson.put("status", Integer.toString(e.getCodigo()));
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                        respostaJson.put("status", "500");
+                    }
+                    break;
+                case "EXCLUIR_PROPRIO_USUARIO":
+                    String tokenExcluir = json.getString("token");
+                    try {
+                        processarExcluirProprioUsuario(tokenExcluir);
                         respostaJson.put("status", "200");
                     } catch(ProtocoloException e) {
                         resposta.setErro(e);
@@ -111,5 +208,30 @@ public class ProcessamentoServidor {
             throw new Exception("Callback de logout não foi definido.");
         callbackValidateLogout.validateLogout(token);
         callbackOnLogout.onLogout(token);
+    }
+
+    protected void processarCriarUsuario(String usuario, String senha) throws Exception {
+        if (callbackCriarUsuario == null)
+            throw new Exception("Callback de criação de usuário não foi definido.");
+        callbackCriarUsuario.criarUsuario(usuario, senha);
+    }
+
+    protected String processarListarUsuarioProprio(String token) throws Exception {
+        if (callbackListarUsuarioProprio == null)
+            throw new Exception("Callback de listagem de usuário próprio não foi definido.");
+        String username = callbackListarUsuarioProprio.listarUsuarioProprio(token);
+        return username;
+    }
+
+    protected void processarEditarProprioUsuario(String token, String newPassword) throws Exception {
+        if (callbackCriarUsuario == null)
+            throw new Exception("Callback de criação de usuário não foi definido.");
+        callbackEditarProprioUsuario.editarProprioUsuario(token, newPassword);
+    }
+
+    protected void processarExcluirProprioUsuario(String token) throws Exception {
+        if (callbackExcluirProprioUsuario == null)
+            throw new Exception("Callback de exclusão de usuário próprio não foi definido.");
+        callbackExcluirProprioUsuario.excluirProprioUsuario(token);
     }
 }

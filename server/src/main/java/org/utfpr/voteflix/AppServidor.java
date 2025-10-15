@@ -18,6 +18,8 @@ import java.sql.SQLException;
 
 import org.utfpr.voteflix.Util;
 
+import io.jsonwebtoken.Claims;
+
 public class AppServidor extends SwingWorker<Void, Void> {
     static protected GUIServidor guiServidor;
     static protected ProcessamentoServidor processamentoServidor;
@@ -54,6 +56,23 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 reportarErro("Erro ao iniciar o servidor: " + e.getMessage());
             }
         });
+        guiServidor.setCallbackMostrarUsuarios(() -> {
+            StringBuilder usuarios = new StringBuilder();
+            if(usuariosConectados.isEmpty()) {
+                usuarios.append("Nenhum usuário conectado.");
+            } else {
+                for(String token : usuariosConectados) {
+                    try {
+                        Claims claims = validarToken(token);
+                        String username = (String) claims.get("username");
+                        int id = claims.get("id", Integer.class);
+                        String funcao = (String) claims.get("funcao");
+                        usuarios.append("Usuário: " + username + " (ID: " + id + ", Função: " + funcao + ")\n");
+                    } catch (Exception e) { }
+                }
+            }
+            return usuarios;
+        });
 
         processamentoServidor = new ProcessamentoServidor();
         processamentoServidor.setCallbackValidateLogin((username, password) -> {
@@ -64,7 +83,7 @@ public class AppServidor extends SwingWorker<Void, Void> {
             if(token == null)
                 token = JWTUtil.generateToken(usuario, id);
             try {
-                var claims = JWTUtil.validateToken(token);
+                Claims claims = validarToken(token);
                 String funcao = (String) claims.get("funcao");
                 String mensagem;
                 if(usuariosConectados.contains(token))
@@ -78,19 +97,28 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 });
             } catch (Exception e) {
                 SwingUtilities.invokeLater(() -> {
-                    reportarErro("Erro ao validar token de login: " + e.getMessage());
+                    reportarErro("Erro ao realizar login: " + e.getMessage());
                 });
             }
             return token;
         });
         processamentoServidor.setCallbackValidateLogout(token -> {
-            if(!usuariosConectados.contains(token))
-                throw ProtocoloException.erroCodigo(404);
+            try {
+                validarToken(token);
+                if(!usuariosConectados.contains(token))
+                    throw ProtocoloException.erroCodigo(404);
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                throw ProtocoloException.erroCodigo(500);
+            }
 
         });
         processamentoServidor.setCallbackOnLogout(token -> {
             try {
-                var claims = JWTUtil.validateToken(token);
+                Claims claims = validarToken(token);
+                if(claims == null)
+                    throw ProtocoloException.erroCodigo(401);
                 String username = (String) claims.get("username");
                 String id = claims.get("id").toString();
                 String funcao = (String) claims.get("funcao");
@@ -100,9 +128,58 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 usuariosConectados.remove(token);
             } catch (Exception e) {
                 SwingUtilities.invokeLater(() -> {
-                    reportarErro("Erro ao validar token de logout: " + e.getMessage());
+                    reportarErro("Erro ao realizar logout: " + e.getMessage());
                 });
             };
+        });
+        processamentoServidor.setCallbackCriarUsuario((username, password) -> {
+            if(DatabaseManager.isUserRegistered(username))
+                throw ProtocoloException.erroCodigo(409);
+            DatabaseManager.registerUser(username, password);
+            SwingUtilities.invokeLater(() -> {
+                adicionarAoLog("Usuário " + username + " criado com sucesso.");
+            });
+        });
+
+        processamentoServidor.setCallbackListarUsuarioProprio((token) -> {
+            try {
+                Claims claims = validarToken(token);
+                String username = (String) claims.get("username");
+                return username;
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+        processamentoServidor.setCallbackEditarProprioUsuario((token, novaSenha) -> {
+            try {
+                Claims claims = validarToken(token);
+                String username = (String) claims.get("username");
+                DatabaseManager.updateUserPassword(username, novaSenha);
+                SwingUtilities.invokeLater(() -> {
+                    adicionarAoLog("Usuário " + username + " alterou sua senha com sucesso.");
+                });
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+        processamentoServidor.setCallbackExcluirProprioUsuario(token -> {
+            try {
+                Claims claims = validarToken(token);
+                String username = (String) claims.get("username");
+                DatabaseManager.removeUser(username);
+                usuariosConectados.remove(token);
+                SwingUtilities.invokeLater(() -> {
+                    adicionarAoLog("Usuário " + username + " excluiu sua conta com sucesso.");
+                });
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                throw ProtocoloException.erroCodigo(500);
+            }
         });
 
         irTelaSetup();
@@ -125,7 +202,9 @@ public class AppServidor extends SwingWorker<Void, Void> {
     static public String pegarToken(String username, int id) {
         for(String token : usuariosConectados) {
             try {
-                var claims = JWTUtil.validateToken(token);
+                Claims claims = validarToken(token);
+                if(claims == null)
+                    continue;
                 String user = (String) claims.get("username");
                 int userId = (int) claims.get("id");
                 if(user.equals(username) && userId == id)
@@ -133,6 +212,19 @@ public class AppServidor extends SwingWorker<Void, Void> {
             } catch (Exception e) {}
         }
         return null;
+    }
+
+    static public Claims validarToken(String token) throws ProtocoloException {
+        try {
+            Claims claims = JWTUtil.validateToken(token);
+            String username = (String) claims.get("username");
+            // int id = claims.get("id", Integer.class);
+            if(!DatabaseManager.isUserRegistered(username))
+                throw ProtocoloException.erroCodigo(401);
+            return claims;
+        } catch (Exception e) {
+            throw ProtocoloException.erroCodigo(401);
+        }
     }
 
     AppServidor(ServerSocket serverSocket) {
