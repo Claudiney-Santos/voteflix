@@ -23,11 +23,13 @@ public class AppServidor extends SwingWorker<Void, Void> {
     static protected ProcessamentoServidor processamentoServidor;
 
     static protected List<String> logs;
+    static protected List<String> usuariosConectados;
 
     protected ServerSocket serverSocket;
 
     static public void main(String[] args) {
         logs = Collections.synchronizedList(new ArrayList<String>());
+        usuariosConectados = Collections.synchronizedList(new ArrayList<String>());
 
         try(Connection connection = DatabaseManager.initializeDatabase()) {
             if (connection != null) {
@@ -54,13 +56,53 @@ public class AppServidor extends SwingWorker<Void, Void> {
         });
 
         processamentoServidor = new ProcessamentoServidor();
-        processamentoServidor.setCallbackOnLogin(id ->
-            SwingUtilities.invokeLater((() -> {
-                adicionarAoLog("Usuário " + id + " logou com sucesso.");
-            })
-        ));
-        processamentoServidor.setCallbackOnValidateLogin((username, password) -> {
+        processamentoServidor.setCallbackValidateLogin((username, password) -> {
             return DatabaseManager.validateUserCredentials(username, password);
+        });
+        processamentoServidor.setCallbackOnLogin((usuario, id) -> {
+            String token = pegarToken(usuario, id);
+            if(token == null)
+                token = JWTUtil.generateToken(usuario, id);
+            try {
+                var claims = JWTUtil.validateToken(token);
+                String funcao = (String) claims.get("funcao");
+                String mensagem;
+                if(usuariosConectados.contains(token))
+                    mensagem = usuario + " (ID: " + id + ", Função: " + funcao + ") tentou logar, mas já estava logado.";
+                else {
+                    mensagem = "Usuário " + usuario + " (ID: " + id + ", Função: " + funcao + ") logou com sucesso.";
+                    usuariosConectados.add(token);
+                }
+                SwingUtilities.invokeLater(() -> {
+                    adicionarAoLog(mensagem);
+                });
+            } catch (Exception e) {
+                SwingUtilities.invokeLater(() -> {
+                    reportarErro("Erro ao validar token de login: " + e.getMessage());
+                });
+            }
+            return token;
+        });
+        processamentoServidor.setCallbackValidateLogout(token -> {
+            if(!usuariosConectados.contains(token))
+                throw ProtocoloException.erroCodigo(404);
+
+        });
+        processamentoServidor.setCallbackOnLogout(token -> {
+            try {
+                var claims = JWTUtil.validateToken(token);
+                String username = (String) claims.get("username");
+                String id = claims.get("id").toString();
+                String funcao = (String) claims.get("funcao");
+                SwingUtilities.invokeLater(() -> {
+                    adicionarAoLog("Usuário " + username + " (ID: " + id + ", Função: " + funcao + ") deslogou com sucesso.");
+                });
+                usuariosConectados.remove(token);
+            } catch (Exception e) {
+                SwingUtilities.invokeLater(() -> {
+                    reportarErro("Erro ao validar token de logout: " + e.getMessage());
+                });
+            };
         });
 
         irTelaSetup();
@@ -78,6 +120,19 @@ public class AppServidor extends SwingWorker<Void, Void> {
     static public void reportarErro(String erro) {
         adicionarAoLog(erro);
         guiServidor.reportarErro(erro);
+    }
+
+    static public String pegarToken(String username, int id) {
+        for(String token : usuariosConectados) {
+            try {
+                var claims = JWTUtil.validateToken(token);
+                String user = (String) claims.get("username");
+                int userId = (int) claims.get("id");
+                if(user.equals(username) && userId == id)
+                    return token;
+            } catch (Exception e) {}
+        }
+        return null;
     }
 
     AppServidor(ServerSocket serverSocket) {

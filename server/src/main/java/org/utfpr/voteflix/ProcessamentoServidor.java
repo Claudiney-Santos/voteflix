@@ -4,27 +4,46 @@ import org.json.*;
 
 public class ProcessamentoServidor {
     protected CallbackOnLogin callbackOnLogin;
-    protected CallbackOnValidateLogin callbackOnValidateLogin;
+    protected CallbackOnLogout callbackOnLogout;
+    protected CallbackValidateLogin callbackValidateLogin;
+    protected CallbackValidateLogout callbackValidateLogout;
 
     public interface CallbackOnLogin {
-        void onLogin(String id);
+        String onLogin(String usuario, int id);
     }
 
-    public interface CallbackOnValidateLogin {
+    public interface CallbackOnLogout {
+        void onLogout(String token);
+    }
+
+    public interface CallbackValidateLogin {
         int validateLogin(String username, String password);
+    }
+
+    public interface CallbackValidateLogout {
+        void validateLogout(String token) throws Exception;
     }
 
     ProcessamentoServidor() {
         this.callbackOnLogin = null;
-        this.callbackOnValidateLogin = null;
+        this.callbackValidateLogin = null;
+        this.callbackOnLogout = null;
     }
 
     public void setCallbackOnLogin(CallbackOnLogin callback) {
         this.callbackOnLogin = callback;
     }
 
-    public void setCallbackOnValidateLogin(CallbackOnValidateLogin callback) {
-        this.callbackOnValidateLogin = callback;
+    public void setCallbackOnLogout(CallbackOnLogout callback) {
+        this.callbackOnLogout = callback;
+    }
+
+    public void setCallbackValidateLogin(CallbackValidateLogin callback) {
+        this.callbackValidateLogin = callback;
+    }
+
+    public void setCallbackValidateLogout(CallbackValidateLogout callback) {
+        this.callbackValidateLogout = callback;
     }
 
     public synchronized RespostaProcessamento processarMensagem(String mensagem) {
@@ -38,11 +57,28 @@ public class ProcessamentoServidor {
                     String usuario = json.getString("usuario");
                     String senha = json.getString("senha");
                     try {
-                        int id = processarLogin(usuario, senha);
+                        String token = processarLogin(usuario, senha);
                         respostaJson.put("status", "200");
+                        respostaJson.put("token", token);
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        respostaJson.put("status", Integer.toString(e.getCodigo()));
                     } catch (Exception e) {
                         resposta.setErro(e);
-                        respostaJson.put("status", "401");
+                        respostaJson.put("status", "500");
+                    }
+                    break;
+                case "LOGOUT":
+                    String token = json.getString("token");
+                    try {
+                        processarLogout(token);
+                        respostaJson.put("status", "200");
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        respostaJson.put("status", Integer.toString(e.getCodigo()));
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                        respostaJson.put("status", "500");
                     }
                     break;
                 default:
@@ -56,15 +92,24 @@ public class ProcessamentoServidor {
         return resposta;
     }
 
-    protected int processarLogin(String usuario, String senha) throws Exception {
-        if (callbackOnValidateLogin == null)
+    protected String processarLogin(String usuario, String senha) throws Exception {
+        if (callbackValidateLogin == null)
             throw new Exception("Callback de validação de login não foi definido.");
         if (callbackOnLogin == null)
             throw new Exception("Callback de login não foi definido.");
-        int id = callbackOnValidateLogin.validateLogin(usuario, senha);
+        int id = callbackValidateLogin.validateLogin(usuario, senha);
         if(id < 0)
-            throw new Exception("Usuário ou senha inválidos.");
-        callbackOnLogin.onLogin(usuario);
-        return id;
+            throw ProtocoloException.erroCodigo(401);
+        String token = callbackOnLogin.onLogin(usuario, id);
+        return token;
+    }
+
+    protected void processarLogout(String token) throws Exception {
+        if (callbackValidateLogout == null)
+            throw new Exception("Callback de validação de logout não foi definido.");
+        if (callbackOnLogout == null)
+            throw new Exception("Callback de logout não foi definido.");
+        callbackValidateLogout.validateLogout(token);
+        callbackOnLogout.onLogout(token);
     }
 }
