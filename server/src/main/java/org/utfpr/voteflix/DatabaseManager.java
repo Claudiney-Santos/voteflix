@@ -48,12 +48,12 @@ public class DatabaseManager {
     private static void createSchema(Connection connection) throws SQLException {
         try (Statement statement = connection.createStatement()) {
             // Create users table if it doesn't exist
+            System.out.println("Verificando/criando schema do banco de dados...");
             statement.execute(
                 "CREATE TABLE IF NOT EXISTS users (" +
                 "    id INTEGER PRIMARY KEY AUTOINCREMENT," +
                 "    username TEXT NOT NULL UNIQUE," +
-                "    password TEXT NOT NULL," +
-                "    created_at DATETIME DEFAULT CURRENT_TIMESTAMP" +
+                "    password TEXT NOT NULL" +
                 ")"
             );
             
@@ -174,5 +174,23 @@ public class DatabaseManager {
             System.err.println("Erro ao validar credenciais: " + e.getMessage());
         }
         return -1;
+    }
+
+    public static void removeUser(String id) {
+        try (
+            Connection connection = DatabaseManager.getConnection();
+            Statement statement = connection.createStatement();
+        ) {
+            int rowsAffected = statement.executeUpdate(
+                "DELETE FROM users WHERE id = " + id
+            );
+            if (rowsAffected > 0) {
+                System.out.println("Usuário removido com sucesso: ID=" + id);
+            } else {
+                System.out.println("Nenhum usuário encontrado com ID: " + id);
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao remover usuário: " + e.getMessage());
+        }
     }
 }
