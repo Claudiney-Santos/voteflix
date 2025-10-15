@@ -8,7 +8,7 @@ public class ProtocoloException extends Exception {
         this.codigo = codigo;
     }
 
-    static ProtocoloException erroCodigo(int codigo) {
+    static public ProtocoloException erroCodigo(int codigo) {
         String mensagem = "Erro desconhecido";
         switch(codigo) {
             case 400:
