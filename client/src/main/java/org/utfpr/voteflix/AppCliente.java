@@ -3,6 +3,8 @@ package org.utfpr.voteflix;
 import org.json.*;
 import java.io.*;
 import java.net.*;
+import javax.swing.*;
+import java.util.ArrayList;
 
 public class AppCliente {
     static protected GUICliente guiCliente;
@@ -12,6 +14,12 @@ public class AppCliente {
     static protected String servidorIp;
     static protected int servidorPorta;
 
+    static protected ProcessamentoCliente processamentoCliente;
+
+    static protected String tokenAcesso;
+
+    static protected ArrayList<String> logs;
+
     static public void main(String[] args) {
         echoSocket = null;
         out = null;
@@ -19,76 +27,325 @@ public class AppCliente {
         servidorIp = null;
         servidorPorta = -1;
 
+        logs = new ArrayList<String>();
+
+        processamentoCliente = new ProcessamentoCliente();
+        processamentoCliente.setOnLoginCallback(new ProcessamentoCliente.OnLoginCallback() {
+            @Override
+            public void onSuccess(String token) {
+                tokenAcesso = token;
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.mostrarMensagem("Login efetuado com sucesso!");
+                    guiCliente.telaPrincipal();
+                });
+            }
+
+            @Override
+            public void onError(Exception e) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Erro ao efetuar login: " + e.getMessage());
+                    guiCliente.telaLogin();
+                });
+            }
+        });
+        processamentoCliente.setOnLogoutCallback(new ProcessamentoCliente.OnLogoutCallback() {
+            @Override
+            public void onSuccess() {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.mostrarMensagem("Logout efetuado com sucesso.");
+                    guiCliente.telaInicial();
+                });
+                tokenAcesso = null;
+            }
+
+            @Override
+            public void onError(Exception e) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Erro ao efetuar logout: " + e.getMessage());
+                });
+            }
+        });
+        processamentoCliente.setOnCriarContaCallback(new ProcessamentoCliente.OnCriarContaCallback() {
+            @Override
+            public void onSuccess() {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.mostrarMensagem("Conta criada com sucesso! Agora você pode fazer login.");
+                    guiCliente.telaLogin();
+                });
+            }
+
+            @Override
+            public void onError(Exception e) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Erro ao criar conta: " + e.getMessage());
+                    guiCliente.telaCriarConta();
+                });
+            }
+        });
+
+        processamentoCliente.setOnPegarDadosContaCallback(new ProcessamentoCliente.OnPegarDadosContaCallback() {
+            @Override
+            public void onSuccess(String usuario) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.telaConta(usuario);
+                });
+            }
+
+            @Override
+            public void onError(ProtocoloException e) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Erro ao pegar dados da conta: " + e.getMessage());
+                });
+            }
+        });
+
+        processamentoCliente.setOnEditarSenhaCallback(new ProcessamentoCliente.OnEditarSenhaCallback() {
+            @Override
+            public void onSuccess() {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.mostrarMensagem("Senha alterada com sucesso.");
+                    guiCliente.telaPrincipal();
+                });
+            }
+
+            @Override
+            public void onError(ProtocoloException e) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Erro ao alterar senha: " + e.getMessage());
+                });
+            }
+        });
+
+        processamentoCliente.setOnExcluirContaCallback(new ProcessamentoCliente.OnExcluirContaCallback() {
+            @Override
+            public void onSuccess() {
+                tokenAcesso = null;
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.mostrarMensagem("Conta excluída com sucesso.");
+                    guiCliente.telaInicial();
+                });
+            }
+
+            @Override
+            public void onError(ProtocoloException e) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Erro ao excluir conta: " + e.getMessage());
+                });
+            }
+        });
+
         guiCliente = new GUICliente(() -> {
-            // if(out != null)
-            //     out.println("BYE");
-            fecharConexoes();
+            desconectarDoServidor();
         });
 
         guiCliente.setCallbackConectarServidor((endereco, porta) -> {
             System.out.println("Tentando conectar ao servidor em " + endereco + ":" + porta);
 
             try {
-                echoSocket = new Socket(endereco, porta);
-                out = new PrintWriter(echoSocket.getOutputStream(), true);
-                in = new BufferedReader(new InputStreamReader(echoSocket.getInputStream()));
                 servidorIp = endereco;
                 servidorPorta = porta;
-                irParaTelaLogin();
+                conectarAoServidor();
+                guiCliente.telaInicial();
             } catch (UnknownHostException e) {
                 guiCliente.reportarErro("Host " + endereco + " nao encontrado!");
-                // System.exit(1);
             } catch (IOException e) {
                 guiCliente.reportarErro("Não foi possivel reservar I/O para conectar com " + endereco);
-                // System.exit(1);
             }
         });
 
         guiCliente.setCallbackDesconectarServidor(() -> {
-            fecharConexoes();
-            irParaTelaConectarServidor();
+            desconectarDoServidor();
+            guiCliente.telaConectarServidor();
         });
 
-        guiCliente.setCallbackEnviarMensagem(mensagem -> {
-            try {
-                if(out == null || in == null) {
-                    guiCliente.reportarErro("Cliente não conectado ao servidor.");
-                    irParaTelaConectarServidor();
-                    return;
-                }
-                new TCPCliente(mensagem, out, in, guiCliente).execute();
-                if(mensagem.toUpperCase().equals("BYE")) {
-                    fecharConexoes();
-                    irParaTelaConectarServidor();
-                }
-                
-            } catch (Exception e) {
-                guiCliente.reportarErro("Erro ao enviar mensagem: " + e.getMessage());
+        guiCliente.setCallbackLogout(() -> {
+            if(tokenAcesso == null) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Você não está logado.");
+                    guiCliente.telaInicial();
+                });
+                return;
+            }
+            RespostaProcessamento respostaProcessamento = processamentoCliente.logout(tokenAcesso);
+            if(respostaProcessamento.getErro() != null) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Erro ao efetuar logout: " + respostaProcessamento.getErro().getMessage());
+                });
+            } else {
+                enviarMensagem(respostaProcessamento.getResposta());
             }
         });
 
-        irParaTelaConectarServidor();
-    }
+        guiCliente.setCallbackLogin((usuario, senha) -> {
+            RespostaProcessamento resposta = processamentoCliente.logar(usuario, senha);
+            if(resposta.getErro() != null) {
+                SwingUtilities.invokeLater(() ->
+                    guiCliente.reportarErro("Erro ao processar login: " + resposta.getErro().getMessage())
+                );
+                return;
+            }
+            enviarMensagem(resposta.getResposta());
+        });
 
-    static public void irParaTelaConectarServidor() {
+        guiCliente.setCallbackCriarConta((usuario, senha) -> {
+            RespostaProcessamento resposta = processamentoCliente.criarConta(usuario, senha);
+            if(resposta.getErro() != null) {
+                SwingUtilities.invokeLater(() ->
+                    guiCliente.reportarErro("Erro ao processar login: " + resposta.getErro().getMessage())
+                );
+                return;
+            }
+            enviarMensagem(resposta.getResposta());
+        });
+
+        guiCliente.setCallbackLogs(() -> {
+            return logs;
+        });
+
+        guiCliente.setCallbackPegarDadosConta(() -> {
+            if(tokenAcesso == null) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Você não está logado.");
+                    guiCliente.telaLogin();
+                });
+                return;
+            }
+            RespostaProcessamento resposta = processamentoCliente.pegarDadosConta(tokenAcesso);
+            if(resposta.getErro() != null) {
+                SwingUtilities.invokeLater(() ->
+                    guiCliente.reportarErro("Erro ao processar pegar dados da conta: " + resposta.getErro().getMessage())
+                );
+                adicionarLog(resposta.getErro().getMessage());
+                return;
+            }
+            enviarMensagem(resposta.getResposta());
+        });
+
+        guiCliente.setCallbackEditarSenha((novaSenha) -> {
+            if(tokenAcesso == null) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Você não está logado.");
+                    guiCliente.telaLogin();
+                });
+                return;
+            }
+            RespostaProcessamento resposta = processamentoCliente.editarSenhar(tokenAcesso, novaSenha);
+            if(resposta.getErro() != null) {
+                SwingUtilities.invokeLater(() ->
+                    guiCliente.reportarErro("Erro ao processar editar senha: " + resposta.getErro().getMessage())
+                );
+                return;
+            }
+            enviarMensagem(resposta.getResposta());
+        });
+
+        guiCliente.setCallbackExcluirConta(() -> {
+            if(tokenAcesso == null) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Você não está logado.");
+                    guiCliente.telaLogin();
+                });
+                return;
+            }
+            RespostaProcessamento resposta = processamentoCliente.excluirConta(tokenAcesso);
+            if(resposta.getErro() != null) {
+                SwingUtilities.invokeLater(() ->
+                    guiCliente.reportarErro("Erro ao processar excluir conta: " + resposta.getErro().getMessage())
+                );
+                return;
+            }
+            enviarMensagem(resposta.getResposta());
+        });
+
         guiCliente.telaConectarServidor();
     }
 
-    static public void irParaTelaLogin() {
-        guiCliente.telaLogin();
+    static public void conectarAoServidor() throws IOException {
+        boolean criadoSocket = false;
+        if(echoSocket == null) {
+            echoSocket = new Socket(servidorIp, servidorPorta);
+            criadoSocket = true;
+        }
+        if(out == null || criadoSocket)
+            out = new PrintWriter(echoSocket.getOutputStream(), true);
+        if(in == null || criadoSocket)
+            in = new BufferedReader(new InputStreamReader(echoSocket.getInputStream()));
+    }
+
+    static public void desconectarDoServidor() {
+        if(tokenAcesso == null) {
+            fecharConexoes();
+            guiCliente.telaConectarServidor();
+            return;
+        }
+        RespostaProcessamento respostaProcessamento = processamentoCliente.logout(tokenAcesso);
+        if(respostaProcessamento.getErro() != null) {
+            SwingUtilities.invokeLater(() -> {
+                guiCliente.reportarErro("Erro ao efetuar logout: " + respostaProcessamento.getErro().getMessage());
+            });
+        } else {
+            enviarMensagem(respostaProcessamento.getResposta());
+            SwingUtilities.invokeLater(() -> {
+                guiCliente.mostrarMensagem("Logout efetuado com sucesso.");
+                guiCliente.telaConectarServidor();
+            });
+            tokenAcesso = null;
+            fecharConexoes();
+        }
     }
 
     static public void fecharConexoes() {
         try {
-            if(out != null)
+            if(out != null) {
                 out.close();
-            if(out != null)
+                out = null;
+            }
+            if(out != null) {
                 in.close();
-            // stdIn.close();
-            if(echoSocket != null)
+                in = null;
+            }
+            if(echoSocket != null) {
                 echoSocket.close();
+                echoSocket = null;
+            }
         } catch(Exception e) {
             guiCliente.reportarErro("Erro ao fechar conexões: " + e.getMessage());
+        }
+    }
+
+    static public void adicionarLog(String log) {
+        logs.add(log);
+    }
+
+    static public void enviarMensagem(String mensagem) {
+        try {
+            if(out == null || in == null || echoSocket == null) {
+                try {
+                    conectarAoServidor();
+                } catch(Exception e) {
+                    guiCliente.reportarErro("Cliente não conectado ao servidor.");
+                    guiCliente.telaConectarServidor();
+                    return;
+                }
+            }
+            TCPCliente tcp = new TCPCliente(mensagem, out, in, guiCliente);
+            tcp.setCallbackMensagemEnviada(msg -> {
+                adicionarLog("Mensagem enviada ao servidor: " + msg);
+            });
+            tcp.setCallbackMensagemRecebida(resposta -> {
+                try {
+                    processamentoCliente.processar(mensagem, resposta);
+                    adicionarLog("Mensagem recebida do servidor: " + resposta);
+                } catch(Exception e) {
+                    SwingUtilities.invokeLater(() -> {
+                        guiCliente.reportarErro("Erro ao processar resposta do servidor: " + e.getMessage());
+                    });
+                }
+                fecharConexoes();
+            });
+            tcp.execute();
+        } catch (Exception e) {
+            guiCliente.reportarErro("Erro ao enviar mensagem: " + e.getMessage());
         }
     }
 }
