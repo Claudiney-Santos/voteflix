@@ -118,7 +118,7 @@ public class AppServidor extends SwingWorker<Void, Void> {
             try {
                 Claims claims = validarToken(token);
                 if(claims == null)
-                    throw ProtocoloException.erroCodigo(401);
+                    throw ProtocoloException.erroCodigo(404);
                 String username = (String) claims.get("username");
                 String id = claims.get("id").toString();
                 String funcao = (String) claims.get("funcao");
@@ -156,12 +156,19 @@ public class AppServidor extends SwingWorker<Void, Void> {
             try {
                 Claims claims = validarToken(token);
                 String username = (String) claims.get("username");
+                String funcao = (String) claims.get("funcao");
+                if(funcao.equals("admin"))
+                    throw ProtocoloException.erroCodigo(400);
                 DatabaseManager.updateUserPassword(username, novaSenha);
                 SwingUtilities.invokeLater(() -> {
                     adicionarAoLog("Usuário " + username + " alterou sua senha com sucesso.");
                 });
             } catch (ProtocoloException e) {
-                throw e;
+                if(e.getCodigo() == 401) {
+                    throw ProtocoloException.erroCodigo(404);
+                } else {
+                    throw e;
+                }
             } catch (Exception e) {
                 throw ProtocoloException.erroCodigo(500);
             }
@@ -170,14 +177,24 @@ public class AppServidor extends SwingWorker<Void, Void> {
             try {
                 Claims claims = validarToken(token);
                 String username = (String) claims.get("username");
-                DatabaseManager.removeUser(username);
+                String funcao = (String) claims.get("funcao");
+                if(funcao.equals("admin"))
+                    throw ProtocoloException.erroCodigo(403);
+                int id = (int) claims.get("id");
+                String idStr = Integer.toString(id);
+                DatabaseManager.removeUser(idStr);
                 usuariosConectados.remove(token);
                 SwingUtilities.invokeLater(() -> {
                     adicionarAoLog("Usuário " + username + " excluiu sua conta com sucesso.");
                 });
             } catch (ProtocoloException e) {
-                throw e;
+                if(e.getCodigo() == 401) {
+                    throw ProtocoloException.erroCodigo(404);
+                } else {
+                    throw e;
+                }
             } catch (Exception e) {
+                System.out.println(e.getMessage());
                 throw ProtocoloException.erroCodigo(500);
             }
         });

@@ -123,10 +123,11 @@ public class ProcessamentoServidor {
                     }
                     break;
                 case "CRIAR_USUARIO":
-                    String novoUsuario = json.getString("nome");
-                    String novaSenha = json.getString("senha");
+                    JSONObject novoUsuario = json.getJSONObject("usuario");
+                    String nome = novoUsuario.getString("nome");
+                    senha = novoUsuario.getString("senha");
                     try {
-                        processarCriarUsuario(novoUsuario, novaSenha);
+                        processarCriarUsuario(nome, senha);
                         respostaJson.put("status", "201");
                     } catch(ProtocoloException e) {
                         resposta.setErro(e);
@@ -136,7 +137,7 @@ public class ProcessamentoServidor {
                         respostaJson.put("status", "500");
                     }
                     break;
-                case "LISTAR_USUARIO_PROPRIO":
+                case "LISTAR_PROPRIO_USUARIO":
                     String tokenListar = json.getString("token");
                     try {
                         String username = processarListarUsuarioProprio(tokenListar);
@@ -153,7 +154,7 @@ public class ProcessamentoServidor {
                 case "EDITAR_PROPRIO_USUARIO":
                     String tokenEditar = json.getString("token");
                     JSONObject usuarioObject = json.getJSONObject("usuario");
-                    novaSenha = usuarioObject.getString("senha");
+                    String novaSenha = usuarioObject.getString("senha");
                     try {
                         processarEditarProprioUsuario(tokenEditar, novaSenha);
                         respostaJson.put("status", "200");
@@ -213,6 +214,10 @@ public class ProcessamentoServidor {
     protected void processarCriarUsuario(String usuario, String senha) throws Exception {
         if (callbackCriarUsuario == null)
             throw new Exception("Callback de criação de usuário não foi definido.");
+        if(usuario.length() < 3 || usuario.length() > 20)
+            throw ProtocoloException.erroCodigo(400);
+        else if(senha.length() < 3 || senha.length() > 20)
+            throw ProtocoloException.erroCodigo(400);
         callbackCriarUsuario.criarUsuario(usuario, senha);
     }
 
@@ -226,6 +231,8 @@ public class ProcessamentoServidor {
     protected void processarEditarProprioUsuario(String token, String newPassword) throws Exception {
         if (callbackCriarUsuario == null)
             throw new Exception("Callback de criação de usuário não foi definido.");
+        if(newPassword.length() < 3 || newPassword.length() > 20)
+            throw ProtocoloException.erroCodigo(400);
         callbackEditarProprioUsuario.editarProprioUsuario(token, newPassword);
     }
 
