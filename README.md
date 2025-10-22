@@ -12,22 +12,27 @@ Com o `nix` instalado, execute o comando abaixo para compilar o projeto:
 nix-build -A voteflix
 ```
 
-Para executar o projeto, execute o arquivo:
+Para executar o servidor do projeto, execute o arquivo:
+```bash
+./result/bin/voteflix-server
+```
+
+Para executar o cliente, execute:
 ```bash
 ./result/bin/voteflix
 ```
 
-### Maven
-Com o `maven` e o `jdk` instalados, execute o comando:
-```bash
-mvn package
-```
-
-Para executar o projeto, use o seguinte comando:
-```bash
-java -cp target/voteflix-VERSION.jar org.utfpr.voteflix.App
-```
-Substitua `VERSION` pela versão compilada do projeto.
+<!-- ### Maven -->
+<!-- Com o `maven` e o `jdk` instalados, execute o comando: -->
+<!-- ```bash -->
+<!-- mvn package -DVERSION=0.2.3 -->
+<!-- ``` -->
+<!---->
+<!-- Para executar o servidor do projeto, use o seguinte comando: -->
+<!-- ```bash -->
+<!-- java -cp target/voteflix-server-0.2.3.jar org.utfpr.voteflix.AppServidor -->
+<!-- ``` -->
+<!-- Substitua `VERSION` pela versão compilada do projeto. -->
 
 ## Descrição do Projeto
 
