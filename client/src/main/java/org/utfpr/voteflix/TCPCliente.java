@@ -45,7 +45,7 @@ public class TCPCliente extends SwingWorker<Void, Void> {
             throw new IOException("Cliente não conectado ao servidor.");
         }
         CharBuffer inputBuffer = CharBuffer.allocate(65535);
-        out.printf(mensagem);
+        out.println(mensagem);
         callbackMensagemEnviada.onMensagemEnviada(mensagem);
         inputBuffer.clear();
         if(in.read(inputBuffer) == -1)
