@@ -14,6 +14,8 @@ public class AppCliente {
     static protected String servidorIp;
     static protected int servidorPorta;
 
+    static protected boolean ehAdmin;
+
     static protected ProcessamentoCliente processamentoCliente;
 
     static protected String tokenAcesso;
@@ -26,6 +28,7 @@ public class AppCliente {
         in = null;
         servidorIp = null;
         servidorPorta = -1;
+        ehAdmin = false;
 
         logs = new ArrayList<String>();
 
@@ -43,6 +46,7 @@ public class AppCliente {
             @Override
             public void onError(Exception e) {
                 SwingUtilities.invokeLater(() -> {
+                    ehAdmin = false;
                     guiCliente.reportarErro("Erro ao efetuar login: " + e.getMessage());
                     guiCliente.telaLogin();
                 });
@@ -52,6 +56,7 @@ public class AppCliente {
             @Override
             public void onSuccess() {
                 SwingUtilities.invokeLater(() -> {
+                    ehAdmin = false;
                     guiCliente.mostrarMensagem("Logout efetuado com sucesso.");
                     guiCliente.telaInicial();
                 });
@@ -184,6 +189,7 @@ public class AppCliente {
                 );
                 return;
             }
+            ehAdmin = usuario.equals("admin");
             enviarMensagem(resposta.getResposta());
         });
 
@@ -341,7 +347,7 @@ public class AppCliente {
                         guiCliente.reportarErro("Erro ao processar resposta do servidor: " + e.getMessage());
                     });
                 }
-                fecharConexoes();
+                // fecharConexoes();
             });
             tcp.execute();
         } catch (Exception e) {

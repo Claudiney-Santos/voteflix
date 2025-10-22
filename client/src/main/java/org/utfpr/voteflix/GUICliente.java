@@ -238,7 +238,7 @@ public class GUICliente extends JFrame {
 
         JButton botaoVoltar = new JButton("Voltar");
         botaoVoltar.addActionListener(e -> {
-            telaLogin();
+            telaInicial();
         });
 
         JLabel labelUsuario = new JLabel("Usuário: ");
