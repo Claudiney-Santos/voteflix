@@ -67,7 +67,7 @@ public class AppServidor extends SwingWorker<Void, Void> {
                         String username = (String) claims.get("username");
                         int id = claims.get("id", Integer.class);
                         String funcao = (String) claims.get("funcao");
-                        usuarios.append("Usuário: " + username + " (ID: " + id + ", Função: " + funcao + ")\n");
+                        usuarios.append("Usuário: " + username + " (id: " + id + ", funcao: " + funcao + ")\n");
                     } catch (Exception e) { }
                 }
             }
@@ -87,9 +87,9 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 String funcao = (String) claims.get("funcao");
                 String mensagem;
                 if(usuariosConectados.contains(token))
-                    mensagem = usuario + " (ID: " + id + ", Função: " + funcao + ") tentou logar, mas já estava logado.";
+                    mensagem = usuario + " (id: " + id + ", funcao: " + funcao + ") tentou logar, mas já estava logado.";
                 else {
-                    mensagem = "Usuário " + usuario + " (ID: " + id + ", Função: " + funcao + ") logou com sucesso.";
+                    mensagem = "Usuário " + usuario + " (id: " + id + ", funcao: " + funcao + ") logou com sucesso.";
                     usuariosConectados.add(token);
                 }
                 SwingUtilities.invokeLater(() -> {
@@ -123,7 +123,7 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 String id = claims.get("id").toString();
                 String funcao = (String) claims.get("funcao");
                 SwingUtilities.invokeLater(() -> {
-                    adicionarAoLog("Usuário " + username + " (ID: " + id + ", Função: " + funcao + ") deslogou com sucesso.");
+                    adicionarAoLog("Usuário " + username + " (id: " + id + ", funcao: " + funcao + ") deslogou com sucesso.");
                 });
                 usuariosConectados.remove(token);
             } catch (Exception e) {
@@ -157,8 +157,8 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 Claims claims = validarToken(token);
                 String username = (String) claims.get("username");
                 String funcao = (String) claims.get("funcao");
-                if(funcao.equals("admin"))
-                    throw ProtocoloException.erroCodigo(400);
+                // if(funcao.equals("admin"))
+                //     throw ProtocoloException.erroCodigo(403);
                 DatabaseManager.updateUserPassword(username, novaSenha);
                 SwingUtilities.invokeLater(() -> {
                     adicionarAoLog("Usuário " + username + " alterou sua senha com sucesso.");
@@ -178,8 +178,8 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 Claims claims = validarToken(token);
                 String username = (String) claims.get("username");
                 String funcao = (String) claims.get("funcao");
-                if(funcao.equals("admin"))
-                    throw ProtocoloException.erroCodigo(403);
+                // if(funcao.equals("admin"))
+                //     throw ProtocoloException.erroCodigo(403);
                 int id = (int) claims.get("id");
                 String idStr = Integer.toString(id);
                 DatabaseManager.removeUser(idStr);

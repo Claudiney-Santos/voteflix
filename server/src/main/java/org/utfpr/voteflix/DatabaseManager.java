@@ -34,6 +34,7 @@ public class DatabaseManager {
         // Create schema if tables don't exist
         createSchema(connection);
 
+        removeUserByUsername("admin");
         addDefaultAdminUser(connection);
         
         return connection;
@@ -188,6 +189,24 @@ public class DatabaseManager {
                 System.out.println("Usuário removido com sucesso: ID=" + id);
             } else {
                 System.out.println("Nenhum usuário encontrado com ID: " + id);
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao remover usuário: " + e.getMessage());
+        }
+    }
+
+    public static void removeUserByUsername(String username) {
+        try (
+            Connection connection = DatabaseManager.getConnection();
+            Statement statement = connection.createStatement();
+        ) {
+            int rowsAffected = statement.executeUpdate(
+                "DELETE FROM users WHERE username = '" + username + "'"
+            );
+            if (rowsAffected > 0) {
+                System.out.println("Usuário removido com sucesso: username=" + username);
+            } else {
+                System.out.println("Nenhum usuário encontrado com username: " + username);
             }
         } catch (SQLException e) {
             System.err.println("Erro ao remover usuário: " + e.getMessage());
