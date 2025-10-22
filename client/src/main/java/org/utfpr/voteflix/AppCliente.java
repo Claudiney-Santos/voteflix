@@ -267,14 +267,20 @@ public class AppCliente {
     }
 
     static public void conectarAoServidor() throws IOException {
-        boolean criadoSocket = false;
         if(echoSocket == null) {
             echoSocket = new Socket(servidorIp, servidorPorta);
-            criadoSocket = true;
+            if(out != null) {
+                out.close();
+                out = null;
+            }
+            if(in != null) {
+                in.close();
+                in = null;
+            }
         }
-        if(out == null || criadoSocket)
+        if(out == null)
             out = new PrintWriter(echoSocket.getOutputStream(), true);
-        if(in == null || criadoSocket)
+        if(in == null)
             in = new BufferedReader(new InputStreamReader(echoSocket.getInputStream()));
     }
 
@@ -306,7 +312,7 @@ public class AppCliente {
                 out.close();
                 out = null;
             }
-            if(out != null) {
+            if(in != null) {
                 in.close();
                 in = null;
             }
@@ -325,12 +331,16 @@ public class AppCliente {
 
     static public void enviarMensagem(String mensagem) {
         try {
+            if(echoSocket.isClosed() || !echoSocket.isConnected())
+                echoSocket = null;
             if(out == null || in == null || echoSocket == null) {
                 try {
                     conectarAoServidor();
                 } catch(Exception e) {
-                    guiCliente.reportarErro("Cliente não conectado ao servidor.");
-                    guiCliente.telaConectarServidor();
+                    SwingUtilities.invokeLater(() -> {
+                        guiCliente.reportarErro("Cliente não conectado ao servidor.");
+                        guiCliente.telaConectarServidor();
+                    });
                     return;
                 }
             }
