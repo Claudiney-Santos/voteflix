@@ -61,7 +61,11 @@ public class TCPServidor extends Thread {
             System.out.println("Thread de comunicacao encerrada.\n");
         } catch (IOException e) {
             System.err.println("Problema com Servidor de Communicacao: " + e.getMessage());
-            System.exit(1);
-        }
+            try {
+              if(clientSocket != null)
+                  clientSocket.close();
+            } catch (IOException ex) {
+                return;
+            }
     }
 }
