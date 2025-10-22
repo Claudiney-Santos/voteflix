@@ -13,6 +13,7 @@ public class TCPCliente extends SwingWorker<Void, Void> {
 
     protected OnMensagemRecebida callbackMensagemRecebida;
     protected CallbackMensagemEnviada callbackMensagemEnviada;
+    protected CallbackSocketFechado callbackSocketFechado;
 
     public interface OnMensagemRecebida {
         void onMensagemRecebida(String mensagem);
@@ -22,6 +23,10 @@ public class TCPCliente extends SwingWorker<Void, Void> {
         void onMensagemEnviada(String mensagem);
     }
 
+    public interface CallbackSocketFechado {
+        void onSocketFechado();
+    }
+
     TCPCliente(String mensagem, PrintWriter out, BufferedReader in, GUICliente guiCliente) {
         this.mensagem = mensagem;
         this.out = out;
@@ -29,6 +34,7 @@ public class TCPCliente extends SwingWorker<Void, Void> {
         this.guiCliente = guiCliente;
         this.callbackMensagemRecebida = null;
         this.callbackMensagemEnviada = null;
+        this.callbackSocketFechado = null;
     }
 
     public void setCallbackMensagemRecebida(OnMensagemRecebida callback) {
@@ -39,18 +45,24 @@ public class TCPCliente extends SwingWorker<Void, Void> {
         this.callbackMensagemEnviada = callback;
     }
 
+    public void setCallbackSocketFechado(CallbackSocketFechado callback) {
+        this.callbackSocketFechado = callback;
+    }
+
     @Override
     public Void doInBackground() throws IOException {
         if(out == null || in == null) {
             throw new IOException("Cliente não conectado ao servidor.");
         }
-        CharBuffer inputBuffer = CharBuffer.allocate(65535);
         out.println(mensagem);
         callbackMensagemEnviada.onMensagemEnviada(mensagem);
-        inputBuffer.clear();
-        if(in.read(inputBuffer) == -1)
+        String mensagemRecebida;
+        if((mensagemRecebida = in.readLine()) == null) {
+            if(callbackSocketFechado != null) {
+                callbackSocketFechado.onSocketFechado();
+            }
             throw new IOException("Conexão fechada pelo servidor.");
-        String mensagemRecebida = inputBuffer.flip().toString();
+        }
         callbackMensagemRecebida.onMensagemRecebida(mensagemRecebida);
         // System.out.println("Mensagem recebida do servidor: " + mensagemRecebida);
         // guiCliente.mostrarMensagem("Mensagem recebida do servidor: " + mensagemRecebida);

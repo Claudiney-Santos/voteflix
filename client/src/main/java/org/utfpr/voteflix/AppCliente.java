@@ -285,7 +285,7 @@ public class AppCliente {
     }
 
     static public void desconectarDoServidor() {
-        if(tokenAcesso == null) {
+        if(tokenAcesso == null || echoSocket == null || echoSocket.isClosed() || !echoSocket.isConnected()) {
             fecharConexoes();
             guiCliente.telaConectarServidor();
             return;
@@ -331,6 +331,7 @@ public class AppCliente {
 
     static public void enviarMensagem(String mensagem) {
         try {
+            System.out.println("Enviando mensagem ao servidor: " + mensagem);
             if(echoSocket.isClosed() || !echoSocket.isConnected())
                 echoSocket = null;
             if(out == null || in == null || echoSocket == null) {
@@ -358,6 +359,13 @@ public class AppCliente {
                     });
                 }
                 // fecharConexoes();
+            });
+            tcp.setCallbackSocketFechado(() -> {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Conexão fechada pelo servidor.");
+                    guiCliente.telaConectarServidor();
+                });
+                fecharConexoes();
             });
             tcp.execute();
         } catch (Exception e) {
