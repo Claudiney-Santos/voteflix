@@ -145,6 +145,9 @@ public class AppServidor extends SwingWorker<Void, Void> {
             try {
                 Claims claims = validarToken(token);
                 String username = (String) claims.get("username");
+                int id = (int) claims.get("id");
+                if(id != DatabaseManager.getUserId(username))
+                    throw ProtocoloException.erroCodigo(404);
                 return username;
             } catch (ProtocoloException e) {
                 throw e;

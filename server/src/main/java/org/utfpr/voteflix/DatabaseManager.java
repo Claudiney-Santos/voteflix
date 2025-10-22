@@ -195,6 +195,26 @@ public class DatabaseManager {
         }
     }
 
+    public static int getUserId(String username) {
+        try (
+            Connection connection = DatabaseManager.getConnection();
+            Statement statement = connection.createStatement();
+        ) {
+            var resultSet = statement.executeQuery(
+                "SELECT id FROM users WHERE username = '" + username + "'"
+            );
+            if (resultSet.next()) {
+                int id = resultSet.getInt("id");
+                return id;
+            } else {
+                return -1;
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao obter ID do usuário: " + e.getMessage());
+            return -1;
+        }
+    }
+
     public static void removeUserByUsername(String username) {
         try (
             Connection connection = DatabaseManager.getConnection();
