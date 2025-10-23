@@ -181,11 +181,12 @@ public class DatabaseManager {
     public static void removeUser(String id) {
         try (
             Connection connection = DatabaseManager.getConnection();
-            Statement statement = connection.createStatement();
-        ) {
-            int rowsAffected = statement.executeUpdate(
-                "DELETE FROM users WHERE id = " + id
+            var preparedStatement = connection.prepareStatement(
+                "DELETE FROM users WHERE id = ?"
             );
+        ) {
+            preparedStatement.setString(1, id);
+            int rowsAffected = preparedStatement.executeUpdate();
             if (rowsAffected > 0) {
                 System.out.println("Usuário removido com sucesso: ID=" + id);
             } else {
