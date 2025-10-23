@@ -4,7 +4,7 @@ Projeto final para a disciplina de Sistemas Distribuídos.
 ## Compilação
 Todos os comandos a seguir serão executadas na pasta raiz do projeto.
 
-A compilação pode ser feita através da ferramenta `nix` ou da ferramenta `maven`.
+A compilação deve ser feita através da ferramenta `nix`.
 
 ### Nix
 Com o `nix` instalado, execute o comando abaixo para compilar o projeto:
@@ -21,18 +21,6 @@ Para executar o cliente, execute:
 ```bash
 ./result/bin/voteflix
 ```
-
-<!-- ### Maven -->
-<!-- Com o `maven` e o `jdk` instalados, execute o comando: -->
-<!-- ```bash -->
-<!-- mvn package -DVERSION=0.2.3 -->
-<!-- ``` -->
-<!---->
-<!-- Para executar o servidor do projeto, use o seguinte comando: -->
-<!-- ```bash -->
-<!-- java -cp target/voteflix-server-0.2.3.jar org.utfpr.voteflix.AppServidor -->
-<!-- ``` -->
-<!-- Substitua `VERSION` pela versão compilada do projeto. -->
 
 ## Descrição do Projeto
 
