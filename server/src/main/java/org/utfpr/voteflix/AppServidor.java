@@ -3,61 +3,281 @@ package org.utfpr.voteflix;
 import java.io.IOException;
 import java.net.*;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
-public class AppServidor extends Thread {
-    static private GUIServidor guiServidor;
-    static private ArrayList<Socket> clientesConectados;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 
-    private ServerSocket serverSocket;
+import java.sql.Connection;
+import java.sql.SQLException;
 
-    public static void main(String[] args) {
-        clientesConectados = new ArrayList<Socket>();
+import io.jsonwebtoken.Claims;
+
+public class AppServidor extends SwingWorker<Void, Void> {
+    static protected GUIServidor guiServidor;
+    static protected ProcessamentoServidor processamentoServidor;
+
+    static protected List<String> logs;
+    static protected List<String> usuariosConectados;
+
+    protected ServerSocket serverSocket;
+
+    static public void main(String[] args) {
+        logs = Collections.synchronizedList(new ArrayList<String>());
+        usuariosConectados = Collections.synchronizedList(new ArrayList<String>());
+
+        try(Connection connection = DatabaseManager.initializeDatabase()) {
+            if (connection != null) {
+                System.out.println("Conectado ao banco de dados SQLite.");
+                System.out.println("Localização do banco: " + DatabaseManager.getDatabasePath());
+            }
+        } catch (SQLException e) {
+            System.out.println("Erro ao conectar ao banco de dados SQLite: " + e.getMessage());
+            return;
+        }
 
         System.out.println("Hello World, Server!");
         guiServidor = new GUIServidor();
+        guiServidor.setCallbackIniciarServidor(porta -> {
+            try {
+                ServerSocket serverSocket = new ServerSocket(porta);
+                System.out.println("Servidor iniciado na porta " + porta);
+                new AppServidor(serverSocket);
+                guiServidor.setPorta(porta);
+                guiServidor.telaMenuServidor();
+            } catch (Exception e) {
+                reportarErro("Erro ao iniciar o servidor: " + e.getMessage());
+            }
+        });
+        guiServidor.setCallbackMostrarUsuarios(() -> {
+            StringBuilder usuarios = new StringBuilder();
+            if(usuariosConectados.isEmpty()) {
+                usuarios.append("Nenhum usuário conectado.");
+            } else {
+                for(String token : usuariosConectados) {
+                    try {
+                        Claims claims = validarToken(token);
+                        String username = (String) claims.get("username");
+                        int id = claims.get("id", Integer.class);
+                        String funcao = (String) claims.get("funcao");
+                        usuarios.append("Usuário: " + username + " (id: " + id + ", funcao: " + funcao + ")\n");
+                    } catch (Exception e) { }
+                }
+            }
+            return usuarios;
+        });
+
+        processamentoServidor = new ProcessamentoServidor();
+        processamentoServidor.setCallbackValidateLogin((username, password) -> {
+            return DatabaseManager.validateUserCredentials(username, password);
+        });
+        processamentoServidor.setCallbackOnLogin((usuario, id) -> {
+            String token = pegarToken(usuario, id);
+            if(token == null)
+                token = JWTUtil.generateToken(usuario, id);
+            try {
+                Claims claims = validarToken(token);
+                String funcao = (String) claims.get("funcao");
+                String mensagem;
+                if(usuariosConectados.contains(token))
+                    mensagem = usuario + " (id: " + id + ", funcao: " + funcao + ") tentou logar, mas já estava logado.";
+                else {
+                    mensagem = "Usuário " + usuario + " (id: " + id + ", funcao: " + funcao + ") logou com sucesso.";
+                    usuariosConectados.add(token);
+                }
+                SwingUtilities.invokeLater(() -> {
+                    adicionarAoLog(mensagem);
+                });
+            } catch (Exception e) {
+                SwingUtilities.invokeLater(() -> {
+                    reportarErro("Erro ao realizar login: " + e.getMessage());
+                });
+            }
+            return token;
+        });
+        processamentoServidor.setCallbackValidateLogout(token -> {
+            try {
+                validarToken(token);
+                if(!usuariosConectados.contains(token))
+                    throw ProtocoloException.erroCodigo(404);
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                throw ProtocoloException.erroCodigo(500);
+            }
+
+        });
+        processamentoServidor.setCallbackOnLogout(token -> {
+            try {
+                Claims claims = validarToken(token);
+                if(claims == null)
+                    throw ProtocoloException.erroCodigo(404);
+                String username = (String) claims.get("username");
+                String id = claims.get("id").toString();
+                String funcao = (String) claims.get("funcao");
+                SwingUtilities.invokeLater(() -> {
+                    adicionarAoLog("Usuário " + username + " (id: " + id + ", funcao: " + funcao + ") deslogou com sucesso.");
+                });
+                usuariosConectados.remove(token);
+            } catch (Exception e) {
+                SwingUtilities.invokeLater(() -> {
+                    reportarErro("Erro ao realizar logout: " + e.getMessage());
+                });
+            };
+        });
+        processamentoServidor.setCallbackCriarUsuario((username, password) -> {
+            if(DatabaseManager.isUserRegistered(username))
+                throw ProtocoloException.erroCodigo(409);
+            DatabaseManager.registerUser(username, password);
+            SwingUtilities.invokeLater(() -> {
+                adicionarAoLog("Usuário " + username + " criado com sucesso.");
+            });
+        });
+
+        processamentoServidor.setCallbackListarUsuarioProprio((token) -> {
+            try {
+                Claims claims = validarToken(token);
+                String username = (String) claims.get("username");
+                int id = (int) claims.get("id");
+                if(id != DatabaseManager.getUserId(username))
+                    throw ProtocoloException.erroCodigo(404);
+                return username;
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+        processamentoServidor.setCallbackEditarProprioUsuario((token, novaSenha) -> {
+            try {
+                Claims claims = validarToken(token);
+                String username = (String) claims.get("username");
+                String funcao = (String) claims.get("funcao");
+                // if(funcao.equals("admin"))
+                //     throw ProtocoloException.erroCodigo(403);
+                DatabaseManager.updateUserPassword(username, novaSenha);
+                SwingUtilities.invokeLater(() -> {
+                    adicionarAoLog("Usuário " + username + " alterou sua senha com sucesso.");
+                });
+            } catch (ProtocoloException e) {
+                if(e.getCodigo() == 401) {
+                    throw ProtocoloException.erroCodigo(404);
+                } else {
+                    throw e;
+                }
+            } catch (Exception e) {
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+        processamentoServidor.setCallbackExcluirProprioUsuario(token -> {
+            try {
+                Claims claims = validarToken(token);
+                String username = (String) claims.get("username");
+                String funcao = (String) claims.get("funcao");
+                // if(funcao.equals("admin"))
+                //     throw ProtocoloException.erroCodigo(403);
+                int id = (int) claims.get("id");
+                String idStr = Integer.toString(id);
+                DatabaseManager.removeUser(idStr);
+                usuariosConectados.remove(token);
+                SwingUtilities.invokeLater(() -> {
+                    adicionarAoLog("Usuário " + username + " excluiu sua conta com sucesso.");
+                });
+            } catch (ProtocoloException e) {
+                if(e.getCodigo() == 401) {
+                    throw ProtocoloException.erroCodigo(404);
+                } else {
+                    throw e;
+                }
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+
         irTelaSetup();
     }
 
     static public void irTelaSetup() {
-        guiServidor.telaSetup(porta -> {
-            ServerSocket serverSocket = null;
+        guiServidor.telaSetup();
+    }
+
+    static public void adicionarAoLog(String log) {
+        logs.add(log);
+        guiServidor.adicionarAoLog(log);
+    }
+
+    static public void reportarErro(String erro) {
+        adicionarAoLog(erro);
+        guiServidor.reportarErro(erro);
+    }
+
+    static public String pegarToken(String username, int id) {
+        for(String token : usuariosConectados) {
             try {
-                serverSocket = new ServerSocket(porta);
-                System.out.println("Servidor iniciado na porta " + porta);
-                new AppServidor(serverSocket);
-                guiServidor.telaMenuServidor(serverSocket);
-            } catch (Exception e) {
-                guiServidor.reportarErro("Erro ao iniciar o servidor: " + e.getMessage());
-            }
-        });
+                Claims claims = validarToken(token);
+                if(claims == null)
+                    continue;
+                String user = (String) claims.get("username");
+                int userId = (int) claims.get("id");
+                if(user.equals(username) && userId == id)
+                    return token;
+            } catch (Exception e) {}
+        }
+        return null;
+    }
+
+    static public Claims validarToken(String token) throws ProtocoloException {
+        try {
+            Claims claims = JWTUtil.validateToken(token);
+            String username = (String) claims.get("username");
+            // int id = claims.get("id", Integer.class);
+            if(!DatabaseManager.isUserRegistered(username))
+                throw ProtocoloException.erroCodigo(401);
+            return claims;
+        } catch (Exception e) {
+            throw ProtocoloException.erroCodigo(401);
+        }
     }
 
     AppServidor(ServerSocket serverSocket) {
         this.serverSocket = serverSocket;
-        start();
+        // start();
+        execute();
     }
 
-    /**
-    * Override java.language.Thread
-    */
     @Override
-    public void run() {
+    public Void doInBackground() {
         try {
             while (true) {
                 Socket clientSocket = serverSocket.accept();
-                new TCPServidor(clientSocket);
-                clientesConectados.add(clientSocket);
+                new TCPServidor(clientSocket, message -> {
+                    RespostaProcessamento resposta = processamentoServidor.processarMensagem(message);;
+                    SwingUtilities.invokeLater(new Runnable() {
+                        public void run() {
+                            adicionarAoLog("Recebeu: " + message);
+                            if(resposta.getErro() != null)
+                                adicionarAoLog("Erro ao processar mensagem: " + resposta.getErro());
+                            adicionarAoLog("Enviou: " + resposta.getResposta());
+                        }
+                    });
+                    return resposta.getResposta();
+                }, () -> {
+                    // Socket fechado
+                });
                 System.out.println("Novo cliente conectado: " + clientSocket.getRemoteSocketAddress());
             }
         } catch (IOException e) {
-            guiServidor.reportarErro("Erro ao aceitar conexões: " + e.getMessage());
+            reportarErro("Erro ao aceitar conexões: " + e.getMessage());
             irTelaSetup();
         } finally {
             try {
                 serverSocket.close();
             } catch (IOException e) {
-                guiServidor.reportarErro("Erro ao fechar o servidor: " + e.getMessage());
+                reportarErro("Erro ao fechar o servidor: " + e.getMessage());
             }
         }
+        return null;
     }
 }

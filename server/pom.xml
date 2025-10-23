@@ -4,12 +4,12 @@
   <parent>
     <artifactId>voteflix</artifactId>
     <groupId>org.utfpr.voteflix</groupId>
-    <version>0.2.2</version>
+    <version>${VERSION}</version>
   </parent>
 
   <groupId>org.utfpr.voteflix</groupId>
   <artifactId>server</artifactId>
-  <version>0.2.2</version>
+  <version>${VERSION}</version>
 
   <name>server</name>
   <!-- FIXME change it to the project's website -->
@@ -48,6 +48,30 @@
       <groupId>org.utfpr.voteflix</groupId>
       <artifactId>common</artifactId>
       <version>${project.version}</version>
+    </dependency>
+    <!-- https://mvnrepository.com/artifact/org.xerial/sqlite-jdbc -->
+    <dependency>
+      <groupId>org.xerial</groupId>
+      <artifactId>sqlite-jdbc</artifactId>
+      <version>3.47.1.0</version>
+    </dependency>
+    <!-- JWT dependencies -->
+    <dependency>
+      <groupId>io.jsonwebtoken</groupId>
+      <artifactId>jjwt-api</artifactId>
+      <version>0.11.5</version>
+    </dependency>
+    <dependency>
+      <groupId>io.jsonwebtoken</groupId>
+      <artifactId>jjwt-impl</artifactId>
+      <version>0.11.5</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.jsonwebtoken</groupId>
+      <artifactId>jjwt-jackson</artifactId>
+      <version>0.11.5</version>
+      <scope>runtime</scope>
     </dependency>
   </dependencies>
 

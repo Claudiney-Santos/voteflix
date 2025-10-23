@@ -8,7 +8,7 @@ let
   fs          = lib.fileset;
   sourceFiles = fs.intersection (fs.gitTracked ./.) (fs.unions [ ./pom.xml ./common ./client ./server ]);
   pname       = "voteflix";
-  version     = "0.2.2";
+  version     = "0.3.1";
   clientJar   = "client-${version}.jar";
   commonJar   = "common-${version}.jar";
   serverJar   = "server-${version}.jar";
@@ -21,7 +21,8 @@ maven.buildMavenPackage {
     root = ./.;
     fileset = sourceFiles;
   };
-  mvnHash = "sha256-Gjl1hQOWNtxWyrDWj79MnzK3BDPyWx/Yrg99A0/XGzs=";
+  mvnHash = "sha256-SZ1FIhvkblMwvHNp3kxzENd2v4V41iK1qqXUIziUp2o=";
+  mvnParameters = lib.escapeShellArgs [ "-DVERSION=${version}" ];
   nativeBuildInputs = [ jre maven makeWrapper ];
   installPhase = ''
     mkdir -p $out/bin $out/share/java

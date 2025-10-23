@@ -4,12 +4,12 @@
   <parent>
     <artifactId>voteflix</artifactId>
     <groupId>org.utfpr.voteflix</groupId>
-    <version>0.2.2</version>
+    <version>${VERSION}</version>
   </parent>
 
   <groupId>org.utfpr.voteflix</groupId>
   <artifactId>common</artifactId>
-  <version>0.2.2</version>
+  <version>${VERSION}</version>
 
   <packaging>jar</packaging>
 
@@ -45,6 +45,12 @@
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter-params</artifactId>
       <scope>test</scope>
+    </dependency>
+    <!-- https://mvnrepository.com/artifact/net.harawata/appdirs -->
+    <dependency>
+      <groupId>net.harawata</groupId>
+      <artifactId>appdirs</artifactId>
+      <version>1.4.0</version>
     </dependency>
   </dependencies>
 </project>

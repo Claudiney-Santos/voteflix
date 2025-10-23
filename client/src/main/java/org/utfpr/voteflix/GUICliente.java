@@ -2,11 +2,63 @@ package org.utfpr.voteflix;
 
 import javax.swing.*;
 import java.awt.event.*;
-import java.util.regex.Pattern;
+import java.util.ArrayList;
 
 public class GUICliente extends JFrame {
+    protected OnPressedBotaoConectarServidor callbackConectarServidor;
+
+    protected OnPressedBotaoDesconectarServidor callbackDesconectarServidor;
+
+    protected LoginCallback callbackLogin;
+    protected LogoutCallback callbackLogout;
+    protected LogsCallback callbackLogs;
+    protected CriarContaCallback callbackCriarConta;
+    protected PegarDadosContaCallback callbackPegarDadosConta;
+    protected EditarSenhaCallback callbackEditarSenha;
+    protected ExcluirContaCallback callbackExcluirConta;
+
+    protected JButton botaoLogout;
+    protected JButton botaoDesconectar;
+    protected JButton botaoVoltarTelaPrincipal;
+
     interface OnPressedBotaoConectarServidor {
         void onPressed(String endereco, int porta);
+    }
+
+    interface OnClosedWindow {
+        void onClosed();
+    }
+
+    interface OnPressedBotaoDesconectarServidor {
+        void onPressed();
+    }
+
+    public interface LoginCallback {
+        void login(String usuario, String senha);
+    }
+
+    public interface LogoutCallback {
+        void logout();
+    }
+
+    public interface LogsCallback {
+        ArrayList<String> getLogs();
+    }
+
+    public interface CriarContaCallback {
+        void criarConta(String usuario, String senha);
+    }
+
+    public interface PegarDadosContaCallback {
+        void pegarDadosConta();
+    }
+
+    public interface EditarSenhaCallback {
+        void editarSenha(String novaSenha);
+    }
+
+    public interface ExcluirContaCallback {
+        void excluirConta();
     }
 
     GUICliente() {
@@ -14,10 +66,39 @@ public class GUICliente extends JFrame {
         setSize(700, 600);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setVisible(true);
-    }
 
-    interface OnClosedWindow {
-        void onClosed();
+        botaoLogout = new JButton("Logout");
+
+        botaoLogout.addActionListener(e -> {
+            int option = JOptionPane.showConfirmDialog(
+                this,
+                "Tem certeza de que deseja fazer logout?",
+                "Confirmação",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.QUESTION_MESSAGE);
+            if (option == JOptionPane.YES_OPTION) {
+                callbackLogout.logout();
+            }
+        });
+
+        botaoDesconectar = new JButton("Conectar a outro servidor");
+
+        botaoDesconectar.addActionListener(e -> {
+            int option = JOptionPane.showConfirmDialog(
+                this,
+                "Tem certeza de que deseja conectar a outro servidor?",
+                "Confirmação",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.QUESTION_MESSAGE);
+            if (option == JOptionPane.YES_OPTION) {
+                callbackDesconectarServidor.onPressed();
+            }
+        });
+
+        botaoVoltarTelaPrincipal = new JButton("Voltar");
+        botaoVoltarTelaPrincipal.addActionListener(e -> {
+            telaPrincipal();
+        });
     }
 
     GUICliente(OnClosedWindow callbackClosedWindow) {
@@ -28,10 +109,10 @@ public class GUICliente extends JFrame {
             @Override
             public void windowClosing(WindowEvent e) {
                 int option = JOptionPane.showConfirmDialog(
-                    gui, 
+                    gui,
                     "Tem certeza de que deseja fechar o programa?",
                     "Confirmação",
-                    JOptionPane.YES_NO_OPTION, 
+                    JOptionPane.YES_NO_OPTION,
                     JOptionPane.QUESTION_MESSAGE);
                 if (option == JOptionPane.YES_OPTION) {
                     callbackClosedWindow.onClosed();
@@ -41,7 +122,47 @@ public class GUICliente extends JFrame {
         });
     }
 
-    public void telaConectarServidor(OnPressedBotaoConectarServidor callbackConectarServidor) {
+    public void setCallbackConectarServidor(OnPressedBotaoConectarServidor callback) {
+        this.callbackConectarServidor = callback;
+    }
+
+    public OnPressedBotaoConectarServidor getCallbackConectarServidor() {
+        return this.callbackConectarServidor;
+    }
+
+    public void setCallbackDesconectarServidor(OnPressedBotaoDesconectarServidor callback) {
+        this.callbackDesconectarServidor = callback;
+    }
+
+    public void setCallbackLogin(LoginCallback callback) {
+        this.callbackLogin = callback;
+    }
+
+    public void setCallbackLogout(LogoutCallback callback) {
+        this.callbackLogout = callback;
+    }
+
+    public void setCallbackLogs(LogsCallback callback) {
+        this.callbackLogs = callback;
+    }
+
+    public void setCallbackCriarConta(CriarContaCallback callback) {
+        this.callbackCriarConta = callback;
+    }
+
+    public void setCallbackPegarDadosConta(PegarDadosContaCallback callback) {
+        this.callbackPegarDadosConta = callback;
+    }
+
+    public void setCallbackEditarSenha(EditarSenhaCallback callback) {
+        this.callbackEditarSenha = callback;
+    }
+
+    public void setCallbackExcluirConta(ExcluirContaCallback callback) {
+        this.callbackExcluirConta = callback;
+    }
+
+    public void telaConectarServidor() {
         JPanel painelConectarServidor = new JPanel();
 
         JLabel labelEndereco = new JLabel("Endereço IP do Servidor: ");
@@ -55,14 +176,18 @@ public class GUICliente extends JFrame {
         botaoConectar.addActionListener(e -> {
             String endereco = campoEndereco.getText();
             String portaTexto = campoPorta.getText();
-            Pattern ipPattern = Pattern.compile("[0-9]{1,3}(\\.[0-9]{1,3}){3}");
-            if (!ipPattern.matcher(endereco).matches()) {
+
+            if (!Validacao.ehValidoIpv4(endereco)) {
                 reportarErro("Por favor, insira um endereço IP válido.");
                 return;
             }
             int porta;
             try {
                 porta = Integer.parseInt(portaTexto);
+                if(porta < 1 || porta > 65535) {
+                    reportarErro("Por favor, insira um número de porta entre 1 e 65535.");
+                    return;
+                }
                 callbackConectarServidor.onPressed(endereco, porta);
             } catch (NumberFormatException ex) {
                 reportarErro("Por favor, insira um número de porta válido.");
@@ -80,32 +205,207 @@ public class GUICliente extends JFrame {
         this.revalidate();
     }
 
-    interface OnPressedBotaoEnviarMensagem {
-        void onPressed(String mensagem);
-    }
+    public void telaInicial() {
+        JPanel painelInicial = new JPanel();
 
-    public void telaLogin(OnPressedBotaoEnviarMensagem callbackEnviarMensagem) {
-        JPanel painelLogin = new JPanel();
-
-        JLabel labelInfo = new JLabel("Conectado ao servidor. Por favor, faça login.");
-
-        JLabel labelMensagem = new JLabel("Escreva uma mensagem para o servidor:");
-        JTextField campoMensagem = new JTextField(20);
-        JButton botaoEnviar = new JButton("Enviar");
-
-        botaoEnviar.addActionListener(e -> {
-            String mensagem = campoMensagem.getText();
-            callbackEnviarMensagem.onPressed(mensagem);
+        JButton botaoLogin = new JButton("Login");
+        botaoLogin.addActionListener(e -> {
+            telaLogin();
         });
 
-        painelLogin.add(labelInfo);
-        painelLogin.add(labelMensagem);
-        painelLogin.add(campoMensagem);
+        JButton botaoCriarConta = new JButton("Criar Conta");
+        botaoCriarConta.addActionListener(e -> {
+            telaCriarConta();
+        });
+
+        JButton botaoLogs = new JButton("Logs");
+        botaoLogs.addActionListener(e -> {
+            telaLogs(callbackLogs.getLogs(), false);
+        });
+
+        painelInicial.add(botaoLogs);
+        painelInicial.add(botaoDesconectar);
+        painelInicial.add(botaoCriarConta);
+        painelInicial.add(botaoLogin);
+
+        this.setContentPane(painelInicial);
+        this.repaint();
+        this.revalidate();
+    }
+
+    public void telaCriarConta() {
+        JPanel painelCriarConta = new JPanel();
+
+        JButton botaoVoltar = new JButton("Voltar");
+        botaoVoltar.addActionListener(e -> {
+            telaInicial();
+        });
+
+        JLabel labelUsuario = new JLabel("Usuário: ");
+        JTextField campoUsuario = new JTextField(20);
+        JLabel labelSenha = new JLabel("Senha: ");
+        JPasswordField campoSenha = new JPasswordField(20);
+
+        JButton botaoEnviar = new JButton("Criar Conta");
+
+        botaoEnviar.addActionListener(e -> {
+            String usuario = campoUsuario.getText();
+            String senha = new String(campoSenha.getPassword());
+            if(!Validacao.ehValidoNomeUsuario(usuario)) {
+                reportarErro("Usuário deve ter entre 3 e 20 caracteres e deve conter somente letras e números.");
+                return;
+            } else if(!Validacao.ehValidoSenhaUsuario(senha)) {
+                reportarErro("Senha deve ter entre 3 e 20 caracteres e deve conter somente letras e números.");
+                return;
+            }
+            callbackCriarConta.criarConta(usuario, senha);
+        });
+
+        painelCriarConta.add(botaoVoltar);
+        painelCriarConta.add(labelUsuario);
+        painelCriarConta.add(campoUsuario);
+        painelCriarConta.add(labelSenha);
+        painelCriarConta.add(campoSenha);
+        painelCriarConta.add(botaoEnviar);
+
+        this.setContentPane(painelCriarConta);
+        this.repaint();
+        this.revalidate();
+    }
+
+    public void telaLogin() {
+        JPanel painelLogin = new JPanel();
+
+        JButton botaoVoltar = new JButton("Voltar");
+        botaoVoltar.addActionListener(e -> {
+            telaInicial();
+        });
+
+        JLabel labelUsuario = new JLabel("Usuário: ");
+        JTextField campoUsuario = new JTextField(20);
+        JLabel labelSenha = new JLabel("Senha: ");
+        JPasswordField campoSenha = new JPasswordField(20);
+
+        JButton botaoEnviar = new JButton("Logar");
+
+        botaoEnviar.addActionListener(e -> {
+            String usuario = campoUsuario.getText();
+            String senha = new String(campoSenha.getPassword());
+            if(!Validacao.ehValidoNomeUsuario(usuario)) {
+                reportarErro("Usuário deve ter entre 3 e 20 caracteres e deve conter somente letras e números.");
+                return;
+            } else if(!Validacao.ehValidoSenhaUsuario(senha)) {
+                reportarErro("Senha deve ter entre 3 e 20 caracteres e deve conter somente letras e números.");
+                return;
+            }
+            callbackLogin.login(usuario, senha);
+        });
+
+        painelLogin.add(botaoVoltar);
+        painelLogin.add(labelUsuario);
+        painelLogin.add(campoUsuario);
+        painelLogin.add(labelSenha);
+        painelLogin.add(campoSenha);
         painelLogin.add(botaoEnviar);
 
         this.setContentPane(painelLogin);
         this.repaint();
         this.revalidate();
+    }
+
+    void telaPrincipal() {
+        JPanel painelPrincipal = new JPanel();
+
+        JButton botaoTelaLogs = new JButton("Logs");
+        botaoTelaLogs.addActionListener(e -> {
+            telaLogs(callbackLogs.getLogs(), true);
+        });
+
+        JButton botaoConta = new JButton("Conta");
+        botaoConta.addActionListener(e -> {
+            callbackPegarDadosConta.pegarDadosConta();
+        });
+
+        painelPrincipal.add(botaoTelaLogs);
+        painelPrincipal.add(botaoLogout);
+        painelPrincipal.add(botaoConta);
+
+        this.setContentPane(painelPrincipal);
+        this.repaint();
+        this.revalidate();
+    }
+
+    void telaConta(String usuario) {
+        JPanel painelConta = new JPanel();
+        painelConta.setLayout(new BoxLayout(painelConta, BoxLayout.Y_AXIS));
+
+        JLabel labelUsuario = new JLabel("Usuário: " + usuario);
+
+        JButton botaoMudarSenha = new JButton("Mudar Senha");
+        botaoMudarSenha.addActionListener(e -> {
+            String novaSenha = JOptionPane.showInputDialog(this, "Digite a nova senha:", "Mudar Senha", JOptionPane.PLAIN_MESSAGE);
+            if(novaSenha != null) {
+                if(!Validacao.ehValidoSenhaUsuario(novaSenha)) {
+                    reportarErro("Senha deve ter entre 3 e 20 caracteres e deve conter somente letras e números.");
+                    return;
+                }
+
+                callbackEditarSenha.editarSenha(novaSenha);
+            }
+        });
+
+        JButton botaoExcluirConta = new JButton("Excluir Conta");
+        botaoExcluirConta.addActionListener(e -> {
+            int option = JOptionPane.showConfirmDialog(
+                this,
+                "Tem certeza de que deseja excluir sua conta? Esta ação é irreversível.",
+                "Confirmação",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+            if (option == JOptionPane.YES_OPTION) {
+                callbackExcluirConta.excluirConta();
+            }
+        });
+
+        painelConta.add(botaoVoltarTelaPrincipal);
+        painelConta.add(labelUsuario);
+        painelConta.add(botaoMudarSenha);
+        painelConta.add(botaoExcluirConta);
+
+        this.setContentPane(painelConta);
+        this.repaint();
+        this.revalidate();
+    }
+
+    void telaLogs(ArrayList<String> logs, boolean estaLogado) {
+        JPanel painelLogs = new JPanel();
+        painelLogs.setLayout(new BoxLayout(painelLogs, BoxLayout.Y_AXIS));
+
+        JButton botaoVoltar= new JButton("Voltar");
+        botaoVoltar.addActionListener(e -> {
+            if(estaLogado) {
+                telaPrincipal();
+            } else {
+                telaInicial();
+            }
+        });
+
+        JTextArea areaLogs = new JTextArea(20, 50);
+        areaLogs.setEditable(false);
+        StringBuilder conteudoLogs = new StringBuilder();
+        for(String log : logs) {
+            conteudoLogs.append(log).append("\n");
+        }
+        areaLogs.setText(conteudoLogs.toString());
+        JScrollPane scrollPane = new JScrollPane(areaLogs);
+
+        painelLogs.add(botaoVoltar);
+        painelLogs.add(scrollPane);
+
+        this.setContentPane(painelLogs);
+        this.repaint();
+        this.revalidate();
+
     }
 
     public void mostrarMensagem(String mensagem) {

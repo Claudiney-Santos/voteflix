@@ -1,25 +1,55 @@
 package org.utfpr.voteflix;
 
 import javax.swing.*;
-import java.net.*;
-import java.util.Enumeration;
+import java.net.SocketException;
 import java.util.HashMap;
 
-import org.utfpr.voteflix.Util;
-
 public class GUIServidor extends JFrame {
+    protected Box logsBox;
+    protected int porta;
+    protected OnPressedBotaoIniciarServidor callbackIniciarServidor;
+    protected OnPressedBotaoMostrarUsuarios callbackMostrarUsuarios;
+
     interface OnPressedBotaoIniciarServidor {
         void onPressed(int porta);
     }
 
-    GUIServidor() {
+    interface OnPressedBotaoMostrarUsuarios {
+        StringBuilder onPressed();
+    }
+
+    GUIServidor(OnPressedBotaoIniciarServidor callbackIniciarServidor) {
         super("VoteFlix - Servidor");
         this.setSize(700, 600);
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         this.setVisible(true);
+        logsBox = null;
+        porta = -1;
+        this.callbackIniciarServidor = callbackIniciarServidor;
     }
 
-    public void telaSetup(OnPressedBotaoIniciarServidor callbackIniciarServidor) {
+    GUIServidor() {
+        this(null);
+    }
+
+    public void setPorta(int porta) {
+        this.porta = porta;
+    }
+
+    public int getPorta() {
+        return this.porta;
+    }
+
+    public void setCallbackIniciarServidor(OnPressedBotaoIniciarServidor callback) {
+        this.callbackIniciarServidor = callback;
+    }
+
+    public void setCallbackMostrarUsuarios(OnPressedBotaoMostrarUsuarios callback) {
+        this.callbackMostrarUsuarios = callback;
+    }
+
+    public void telaSetup() {
+        logsBox = null;
         JPanel painelSetup = new JPanel();
 
         JLabel labelPorta = new JLabel("Porta do Servidor: ");
@@ -47,7 +77,7 @@ public class GUIServidor extends JFrame {
         this.revalidate();
     }
 
-    public void telaMenuServidor(ServerSocket serverSocket) {
+    public void telaMenuServidor() {
         JPanel painelMenu = new JPanel();
 
         JLabel labelInfo = new JLabel("Servidor em execução. Aguardando conexões...");
@@ -61,20 +91,7 @@ public class GUIServidor extends JFrame {
                 for (String iface : ips.keySet()) {
                     interfacesInfo.append(iface).append(": ").append(ips.get(iface)).append("<br>");
                 }
-                interfacesInfo.append("<br>Porta: ").append(serverSocket.getLocalPort()).append("<br>");
-                
-                // Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
-                // while (interfaces.hasMoreElements()) {
-                //     NetworkInterface ni = interfaces.nextElement();
-                //     interfacesInfo.append(ni.getName()).append("<br>");
-                //     Enumeration<InetAddress> addresses = ni.getInetAddresses();
-                //     while (addresses.hasMoreElements()) {
-                //         InetAddress addr = addresses.nextElement();
-                //         interfacesInfo.append(addr.getHostAddress()).append("<br>");
-                //     }
-                //     interfacesInfo.append("<br><br>");
-                // }
-                // interfacesInfo.append("Porta: " + serverSocket.getLocalPort());
+                interfacesInfo.append("<br>Porta: ").append(porta).append("<br>");
             } catch (SocketException ex) {
                 interfacesInfo.append("Erro ao obter interfaces de rede: ").append(ex.getMessage());
             }
@@ -82,12 +99,37 @@ public class GUIServidor extends JFrame {
             JOptionPane.showMessageDialog(this, interfacesInfo.toString(), "Interfaces de Rede", JOptionPane.INFORMATION_MESSAGE);
         });
 
+        JButton botaoMostrarUsuarios = new JButton("Mostrar Usuários Conectados");
+        botaoMostrarUsuarios.addActionListener(e -> {
+            if (callbackMostrarUsuarios != null) {
+                StringBuilder usuarios = callbackMostrarUsuarios.onPressed();
+                JOptionPane.showMessageDialog(this, usuarios.toString(), "Usuários Conectados", JOptionPane.INFORMATION_MESSAGE);
+            }
+        });
+
         painelMenu.add(labelInfo);
         painelMenu.add(botaoInterfaces);
+        painelMenu.add(botaoMostrarUsuarios);
+
+        logsBox = Box.createVerticalBox();
+        JScrollPane scrollPane = new JScrollPane(logsBox);
+        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
+        scrollPane.setPreferredSize(new java.awt.Dimension(650, 400));
+        painelMenu.add(scrollPane);
 
         this.setContentPane(painelMenu);
         this.repaint();
         this.revalidate();
+    }
+
+    public void adicionarAoLog(String mensagem) {
+        if (logsBox != null) {
+            JLabel novaLinha = new JLabel(mensagem);
+            logsBox.add(novaLinha);
+            logsBox.revalidate();
+            JScrollBar vertical = ((JScrollPane) logsBox.getParent().getParent()).getVerticalScrollBar();
+            vertical.setValue(vertical.getMaximum());
+        }
     }
 
     public void reportarErro(String mensagem) {
