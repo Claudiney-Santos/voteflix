@@ -2,7 +2,6 @@ package org.utfpr.voteflix;
 
 import javax.swing.SwingWorker;
 import java.io.*;
-import java.nio.CharBuffer;
 import java.net.*;
 
 public class TCPCliente extends SwingWorker<Void, Void> {
