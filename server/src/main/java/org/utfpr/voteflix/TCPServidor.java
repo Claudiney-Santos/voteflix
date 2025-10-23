@@ -11,15 +11,21 @@ import java.io.*;
 public class TCPServidor extends Thread {
     protected Socket clientSocket;
     protected OnMessageReceived onMessageReceived;
+    protected OnSocketClosed onSocketClosed;
 
     interface OnMessageReceived {
         String messageReceived(String message);
     }
 
+    interface OnSocketClosed {
+        void socketClosed();
+    }
+
     // Constructor
-    public TCPServidor(Socket clientSocket, OnMessageReceived onMessageReceived) {
+    public TCPServidor(Socket clientSocket, OnMessageReceived onMessageReceived, OnSocketClosed onSocketClosed) {
         this.clientSocket = clientSocket;
         this.onMessageReceived = onMessageReceived;
+        this.onSocketClosed = onSocketClosed;
         start();
     }
 
@@ -34,16 +40,10 @@ public class TCPServidor extends Thread {
             PrintWriter out = new PrintWriter(clientSocket.getOutputStream(), true);
             BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
 
-            CharBuffer inputBuffer = CharBuffer.allocate(65535);
             String input;
 
-            while(clientSocket != null && in != null && out != null) {
+            while((input = in.readLine()) != null) {
                 System.out.println("Aguardando dados do cliente...");
-                inputBuffer.clear();
-                if(in.read(inputBuffer) == -1)
-                    break;
-                // System.out.println("Buffer recebido com " + inputBuffer.position() + " caracteres.");
-                input = inputBuffer.flip().toString();
                 String resposta = onMessageReceived.messageReceived(input);
 
                 out.println(resposta);
@@ -52,20 +52,24 @@ public class TCPServidor extends Thread {
                     break;
             }
 
-            if(out != null)
+            if(out != null) {
                 out.close();
-            if(in != null)
+                out = null;
+            }
+            if(in != null) {
                 in.close();
-            if(clientSocket != null)
-                clientSocket.close();
+                in = null;
+            }
             System.out.println("Thread de comunicacao encerrada.\n");
         } catch (IOException e) {
             System.err.println("Problema com Servidor de Communicacao: " + e.getMessage());
+        } finally {
             try {
-              if(clientSocket != null)
-                  clientSocket.close();
-            } catch (IOException ex) {
-                return;
+                if(onSocketClosed != null)
+                    onSocketClosed.socketClosed();
+                clientSocket.close();
+            } catch (IOException e) {
+                System.err.println("Problema ao fechar socket: " + e.getMessage());
             }
         }
     }

@@ -269,6 +269,8 @@ public class AppServidor extends SwingWorker<Void, Void> {
                         }
                     });
                     return resposta.getResposta();
+                }, () -> {
+                    // Socket fechado
                 });
                 System.out.println("Novo cliente conectado: " + clientSocket.getRemoteSocketAddress());
             }
