@@ -1,7 +1,6 @@
 package org.utfpr.voteflix;
 
 import java.net.*;
-import java.nio.CharBuffer;
 import java.io.*;
 
 /**
