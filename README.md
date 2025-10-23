@@ -25,17 +25,17 @@ Para executar o cliente, execute:
 ### Maven
 Com o `maven` instalado, execute o comando abaixo para compilar o projeto:
 ```bash
-mvn package -DVERSION=0.3.0
+mvn package -DVERSION=0.3.1
 ```
 
 Para executar o servidor do projeto, execute o arquivo:
 ```bash
-java -cp server\target\server-0.3.0.jar org.utfpr.voteflix.AppServidor
+java -cp server\target\server-0.3.1.jar org.utfpr.voteflix.AppServidor
 ```
 
 Para executar o cliente, execute:
 ```bash
-java -cp client\target\client-0.3.0.jar org.utfpr.voteflix.AppCliente
+java -cp client\target\client-0.3.1.jar org.utfpr.voteflix.AppCliente
 ```
 
 ## Descrição do Projeto
