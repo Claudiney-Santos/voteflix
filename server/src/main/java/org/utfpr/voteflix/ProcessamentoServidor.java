@@ -265,8 +265,8 @@ public class ProcessamentoServidor {
     }
 
     protected void processarEditarProprioUsuario(String token, String newPassword) throws Exception {
-        if (callbackCriarUsuario == null)
-            throw new Exception("Callback de criação de usuário não foi definido.");
+        if (callbackEditarProprioUsuario == null)
+            throw new Exception("Callback de edição de usuário próprio não foi definido.");
         if(!Validacao.ehValidoSenhaUsuario(newPassword))
             throw ProtocoloException.erroCodigo(400);
         callbackEditarProprioUsuario.editarProprioUsuario(token, newPassword);
