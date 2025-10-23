@@ -1,8 +1,6 @@
 package org.utfpr.voteflix;
 
 import org.json.*;
-import java.util.HashMap;
-import java.util.Map;
 
 public class ProcessamentoCliente {
     protected OnLoginCallback loginCallback;
@@ -171,10 +169,10 @@ public class ProcessamentoCliente {
     }
 
     public RespostaProcessamento criarConta(String usuario, String senha) {
-        if(usuario.length() < 3 || usuario.length() > 20)
-            return new RespostaProcessamento(new Exception("Usuário deve ter entre 3 e 20 caracteres."));
-        else if(senha.length() < 3 || senha.length() > 20)
-            return new RespostaProcessamento(new Exception("Senha deve ter entre 3 e 20 caracteres."));
+        if(!Validacao.ehValidoNomeUsuario(usuario))
+            return new RespostaProcessamento(new Exception("Nome de usuário inválido (deve ter entre 3 e 20 caracteres e somente pode conter letras e números)."));
+        else if(!Validacao.ehValidoSenhaUsuario(senha))
+            return new RespostaProcessamento(new Exception("Senha de usuário inválida (deve ter entre 3 e 20 caracteres e somente pode conter letras e números)."));
         JSONObject respostaJson = new JSONObject();
         JSONObject usuarioJson = new JSONObject();
         usuarioJson.put("nome", usuario);
@@ -185,10 +183,10 @@ public class ProcessamentoCliente {
     }
 
     public RespostaProcessamento logar(String usuario, String senha) {
-        if(usuario.length() < 3 || usuario.length() > 20)
-            return new RespostaProcessamento(new Exception("Usuário deve ter entre 3 e 20 caracteres."));
-        else if(senha.length() < 3 || senha.length() > 20)
-            return new RespostaProcessamento(new Exception("Senha deve ter entre 3 e 20 caracteres."));
+        if(!Validacao.ehValidoNomeUsuario(usuario))
+            return new RespostaProcessamento(new Exception("Nome de usuário inválido (deve ter entre 3 e 20 caracteres e somente pode conter letras e números)."));
+        else if(!Validacao.ehValidoSenhaUsuario(senha))
+            return new RespostaProcessamento(new Exception("Senha de usuário inválida (deve ter entre 3 e 20 caracteres e somente pode conter letras e números)."));
         JSONObject respostaJson = new JSONObject();
         respostaJson.put("operacao", "LOGIN");
         respostaJson.put("usuario", usuario);
@@ -213,8 +211,8 @@ public class ProcessamentoCliente {
     }
 
     public RespostaProcessamento editarSenhar(String token, String novaSenha) {
-        if(novaSenha.length() < 3 || novaSenha.length() > 20)
-            return new RespostaProcessamento(new Exception("Senha deve ter entre 3 e 20 caracteres."));
+        if(!Validacao.ehValidoSenhaUsuario(novaSenha))
+            return new RespostaProcessamento(new Exception("Senha de usuário inválida (deve ter entre 3 e 20 caracteres e somente pode conter letras e números)."));
         JSONObject respostaJson = new JSONObject();
         JSONObject usuarioJson = new JSONObject();
         usuarioJson.put("senha", novaSenha);

@@ -81,12 +81,12 @@ public class GUICliente extends JFrame {
             }
         });
 
-        botaoDesconectar = new JButton("Desconectar do Servidor");
+        botaoDesconectar = new JButton("Conectar a outro servidor");
 
         botaoDesconectar.addActionListener(e -> {
             int option = JOptionPane.showConfirmDialog(
                 this,
-                "Tem certeza de que deseja desconectar do servidor?",
+                "Tem certeza de que deseja conectar a outro servidor?",
                 "Confirmação",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.QUESTION_MESSAGE);
@@ -177,7 +177,7 @@ public class GUICliente extends JFrame {
             String endereco = campoEndereco.getText();
             String portaTexto = campoPorta.getText();
 
-            if (!Util.isIpv4Address(endereco)) {
+            if (!Validacao.ehValidoIpv4(endereco)) {
                 reportarErro("Por favor, insira um endereço IP válido.");
                 return;
             }
@@ -251,11 +251,11 @@ public class GUICliente extends JFrame {
         botaoEnviar.addActionListener(e -> {
             String usuario = campoUsuario.getText();
             String senha = new String(campoSenha.getPassword());
-            if(usuario.length() < 3 || usuario.length() > 20) {
-                reportarErro("Usuário deve ter entre 3 e 20 caracteres.");
+            if(!Validacao.ehValidoNomeUsuario(usuario)) {
+                reportarErro("Usuário deve ter entre 3 e 20 caracteres e deve conter somente letras e números.");
                 return;
-            } else if(senha.length() < 3 || senha.length() > 20) {
-                reportarErro("Senha deve ter entre 3 e 20 caracteres.");
+            } else if(!Validacao.ehValidoSenhaUsuario(senha)) {
+                reportarErro("Senha deve ter entre 3 e 20 caracteres e deve conter somente letras e números.");
                 return;
             }
             callbackCriarConta.criarConta(usuario, senha);
@@ -291,11 +291,11 @@ public class GUICliente extends JFrame {
         botaoEnviar.addActionListener(e -> {
             String usuario = campoUsuario.getText();
             String senha = new String(campoSenha.getPassword());
-            if(usuario.length() < 3 || usuario.length() > 20) {
-                reportarErro("Usuário deve ter entre 3 e 20 caracteres.");
+            if(!Validacao.ehValidoNomeUsuario(usuario)) {
+                reportarErro("Usuário deve ter entre 3 e 20 caracteres e deve conter somente letras e números.");
                 return;
-            } else if(senha.length() < 3 || senha.length() > 20) {
-                reportarErro("Senha deve ter entre 3 e 20 caracteres.");
+            } else if(!Validacao.ehValidoSenhaUsuario(senha)) {
+                reportarErro("Senha deve ter entre 3 e 20 caracteres e deve conter somente letras e números.");
                 return;
             }
             callbackLogin.login(usuario, senha);
@@ -345,10 +345,11 @@ public class GUICliente extends JFrame {
         botaoMudarSenha.addActionListener(e -> {
             String novaSenha = JOptionPane.showInputDialog(this, "Digite a nova senha:", "Mudar Senha", JOptionPane.PLAIN_MESSAGE);
             if(novaSenha != null) {
-                if(novaSenha.length() < 3 || novaSenha.length() > 20) {
-                    reportarErro("Senha deve ter entre 3 e 20 caracteres.");
+                if(!Validacao.ehValidoSenhaUsuario(novaSenha)) {
+                    reportarErro("Senha deve ter entre 3 e 20 caracteres e deve conter somente letras e números.");
                     return;
                 }
+
                 callbackEditarSenha.editarSenha(novaSenha);
             }
         });
