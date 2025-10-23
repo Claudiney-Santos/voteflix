@@ -58,6 +58,7 @@ public class AppCliente {
                 SwingUtilities.invokeLater(() -> {
                     ehAdmin = false;
                     guiCliente.mostrarMensagem("Logout efetuado com sucesso.");
+                    fecharConexoes();
                     guiCliente.telaInicial();
                 });
                 tokenAcesso = null;
@@ -128,6 +129,7 @@ public class AppCliente {
                 SwingUtilities.invokeLater(() -> {
                     guiCliente.mostrarMensagem("Conta excluída com sucesso.");
                     guiCliente.telaInicial();
+                    fecharConexoes();
                 });
             }
 
