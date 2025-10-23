@@ -121,11 +121,12 @@ public class DatabaseManager {
     public static boolean isUserRegistered(String username) {
         try (
             Connection connection = DatabaseManager.getConnection();
-            Statement statement = connection.createStatement();
-        ) {
-            var resultSet = statement.executeQuery(
-                "SELECT COUNT(*) AS count FROM users WHERE username = '" + username + "'"
+            var preparedStatement = connection.prepareStatement(
+                "SELECT COUNT(*) AS count FROM users WHERE username = ?"
             );
+        ) {
+            preparedStatement.setString(1, username);
+            var resultSet = preparedStatement.executeQuery();
             if (resultSet.next()) {
                 return resultSet.getInt("count") > 0;
             }
