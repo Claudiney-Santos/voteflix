@@ -61,9 +61,6 @@ public class JWTUtil {
         }
     }
 
-/*
- * 
- */
 
     /**
      * Extracts the username from a token
