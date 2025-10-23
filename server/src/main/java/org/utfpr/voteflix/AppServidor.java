@@ -9,14 +9,8 @@ import java.util.List;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 
-import org.json.JSONException;
-import org.json.JSONObject;
-
-import java.sql.DriverManager;
 import java.sql.Connection;
 import java.sql.SQLException;
-
-import org.utfpr.voteflix.Util;
 
 import io.jsonwebtoken.Claims;
 

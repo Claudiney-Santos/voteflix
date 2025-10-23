@@ -122,6 +122,12 @@ public class ProcessamentoServidor {
                         respostaJson.put("status", "500");
                     }
                     break;
+                case "CRIAR_FILME":
+                    respostaJson.put("status", "500");
+                    break;
+                case "CRIAR_REVIEW":
+                    respostaJson.put("status", "500");
+                    break;
                 case "CRIAR_USUARIO":
                     JSONObject novoUsuario = json.getJSONObject("usuario");
                     String nome = novoUsuario.getString("nome");
@@ -137,6 +143,18 @@ public class ProcessamentoServidor {
                         respostaJson.put("status", "500");
                     }
                     break;
+                case "LISTAR_FILMES":
+                    respostaJson.put("status", "500");
+                    break;
+                case "LISTAR_REVIEWS_USUARIO":
+                    respostaJson.put("status", "500");
+                    break;
+                case "BUSCAR_FILMES_ID":
+                    respostaJson.put("status", "500");
+                    break;
+                case "LISTAR_USUARIOS":
+                    respostaJson.put("status", "500");
+                    break;
                 case "LISTAR_PROPRIO_USUARIO":
                     String tokenListar = json.getString("token");
                     try {
@@ -150,6 +168,15 @@ public class ProcessamentoServidor {
                         resposta.setErro(e);
                         respostaJson.put("status", "500");
                     }
+                    break;
+                case "EDITAR_FILME":
+                    respostaJson.put("status", "500");
+                    break;
+                case "EDITAR_REVIEW":
+                    respostaJson.put("status", "500");
+                    break;
+                case "ADMIN_EDITAR_USUARIO":
+                    respostaJson.put("status", "500");
                     break;
                 case "EDITAR_PROPRIO_USUARIO":
                     String tokenEditar = json.getString("token");
@@ -165,6 +192,15 @@ public class ProcessamentoServidor {
                         resposta.setErro(e);
                         respostaJson.put("status", "500");
                     }
+                    break;
+                case "EXCLUIR_FILME":
+                    respostaJson.put("status", "500");
+                    break;
+                case "EXCLUIR_REVIEW":
+                    respostaJson.put("status", "500");
+                    break;
+                case "ADMIN_EXCLUIR_USUARIO":
+                    respostaJson.put("status", "500");
                     break;
                 case "EXCLUIR_PROPRIO_USUARIO":
                     String tokenExcluir = json.getString("token");
@@ -214,9 +250,9 @@ public class ProcessamentoServidor {
     protected void processarCriarUsuario(String usuario, String senha) throws Exception {
         if (callbackCriarUsuario == null)
             throw new Exception("Callback de criação de usuário não foi definido.");
-        if(usuario.length() < 3 || usuario.length() > 20)
+        if(!Validacao.ehValidoNomeUsuario(usuario))
             throw ProtocoloException.erroCodigo(400);
-        else if(senha.length() < 3 || senha.length() > 20)
+        else if(!Validacao.ehValidoSenhaUsuario(senha))
             throw ProtocoloException.erroCodigo(400);
         callbackCriarUsuario.criarUsuario(usuario, senha);
     }
@@ -231,7 +267,7 @@ public class ProcessamentoServidor {
     protected void processarEditarProprioUsuario(String token, String newPassword) throws Exception {
         if (callbackCriarUsuario == null)
             throw new Exception("Callback de criação de usuário não foi definido.");
-        if(newPassword.length() < 3 || newPassword.length() > 20)
+        if(!Validacao.ehValidoSenhaUsuario(newPassword))
             throw ProtocoloException.erroCodigo(400);
         callbackEditarProprioUsuario.editarProprioUsuario(token, newPassword);
     }
