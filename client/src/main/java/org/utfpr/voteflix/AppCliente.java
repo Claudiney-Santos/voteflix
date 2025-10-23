@@ -334,7 +334,7 @@ public class AppCliente {
     static public void enviarMensagem(String mensagem) {
         try {
             System.out.println("Enviando mensagem ao servidor: " + mensagem);
-            if(echoSocket.isClosed() || !echoSocket.isConnected())
+            if(echoSocket != null && (echoSocket.isClosed() || !echoSocket.isConnected()))
                 echoSocket = null;
             if(out == null || in == null || echoSocket == null) {
                 try {
