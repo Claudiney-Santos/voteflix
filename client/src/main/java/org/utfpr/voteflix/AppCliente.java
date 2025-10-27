@@ -44,11 +44,20 @@ public class AppCliente {
             }
 
             @Override
-            public void onError(Exception e) {
+            public void onError(String status, Exception e) {
                 SwingUtilities.invokeLater(() -> {
                     ehAdmin = false;
-                    guiCliente.reportarErro("Erro ao efetuar login: " + e.getMessage());
+                    guiCliente.reportarErro(e.getMessage());
                     guiCliente.telaLogin();
+                    switch(status) {
+                        case "401":
+                            tokenAcesso = null;
+                            fecharConexoes();
+                            guiCliente.telaInicial();
+                            break;
+                        default:
+                            break;
+                    }
                 });
             }
         });
@@ -65,9 +74,18 @@ public class AppCliente {
             }
 
             @Override
-            public void onError(Exception e) {
+            public void onError(String status, Exception e) {
                 SwingUtilities.invokeLater(() -> {
-                    guiCliente.reportarErro("Erro ao efetuar logout: " + e.getMessage());
+                    guiCliente.reportarErro(e.getMessage());
+                    switch(status) {
+                        case "401":
+                            tokenAcesso = null;
+                            fecharConexoes();
+                            guiCliente.telaInicial();
+                            break;
+                        default:
+                            break;
+                    }
                 });
             }
         });
@@ -81,10 +99,19 @@ public class AppCliente {
             }
 
             @Override
-            public void onError(Exception e) {
+            public void onError(String status, Exception e) {
                 SwingUtilities.invokeLater(() -> {
-                    guiCliente.reportarErro("Erro ao criar conta: " + e.getMessage());
+                    guiCliente.reportarErro(e.getMessage());
                     guiCliente.telaCriarConta();
+                    switch(status) {
+                        case "401":
+                            tokenAcesso = null;
+                            fecharConexoes();
+                            guiCliente.telaInicial();
+                            break;
+                        default:
+                            break;
+                    }
                 });
             }
         });
@@ -98,9 +125,18 @@ public class AppCliente {
             }
 
             @Override
-            public void onError(ProtocoloException e) {
+            public void onError(String status, Exception e) {
                 SwingUtilities.invokeLater(() -> {
-                    guiCliente.reportarErro("Erro ao pegar dados da conta: " + e.getMessage());
+                    guiCliente.reportarErro(e.getMessage());
+                    switch(status) {
+                        case "401":
+                            tokenAcesso = null;
+                            fecharConexoes();
+                            guiCliente.telaInicial();
+                            break;
+                        default:
+                            break;
+                    }
                 });
             }
         });
@@ -115,9 +151,18 @@ public class AppCliente {
             }
 
             @Override
-            public void onError(ProtocoloException e) {
+            public void onError(String status, Exception e) {
                 SwingUtilities.invokeLater(() -> {
-                    guiCliente.reportarErro("Erro ao alterar senha: " + e.getMessage());
+                    guiCliente.reportarErro(e.getMessage());
+                    switch(status) {
+                        case "401":
+                            tokenAcesso = null;
+                            fecharConexoes();
+                            guiCliente.telaInicial();
+                            break;
+                        default:
+                            break;
+                    }
                 });
             }
         });
@@ -126,17 +171,26 @@ public class AppCliente {
             @Override
             public void onSuccess() {
                 tokenAcesso = null;
+                fecharConexoes();
                 SwingUtilities.invokeLater(() -> {
                     guiCliente.mostrarMensagem("Conta excluída com sucesso.");
                     guiCliente.telaInicial();
-                    fecharConexoes();
                 });
             }
 
             @Override
-            public void onError(ProtocoloException e) {
+            public void onError(String status, Exception e) {
                 SwingUtilities.invokeLater(() -> {
-                    guiCliente.reportarErro("Erro ao excluir conta: " + e.getMessage());
+                    guiCliente.reportarErro(e.getMessage());
+                    switch(status) {
+                        case "401":
+                            tokenAcesso = null;
+                            fecharConexoes();
+                            guiCliente.telaInicial();
+                            break;
+                        default:
+                            break;
+                    }
                 });
             }
         });

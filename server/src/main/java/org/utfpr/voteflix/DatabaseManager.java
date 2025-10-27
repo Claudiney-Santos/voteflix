@@ -55,6 +55,7 @@ public class DatabaseManager {
                 "    id INTEGER PRIMARY KEY AUTOINCREMENT," +
                 "    username TEXT NOT NULL UNIQUE," +
                 "    password TEXT NOT NULL" +
+                "    is_admin INTEGER NOT NULL" +
                 ")"
             );
             
@@ -87,7 +88,7 @@ public class DatabaseManager {
                 // Insert default admin user with password 'admin123'
                 String password = "admin";
                 statement.executeUpdate(
-                    "INSERT INTO users (username, password) VALUES ('admin', 'admin')"
+                    "INSERT INTO users (username, password, is_admin) VALUES ('admin', 'admin', 1)"
                 );
                 System.out.println("Usuário administrador padrão criado: username='admin', password='admin'");
             } else {
@@ -145,7 +146,7 @@ public class DatabaseManager {
             Statement statement = connection.createStatement();
         ) {
             var preparedStatement = connection.prepareStatement(
-                "INSERT INTO users (username, password) VALUES (?, ?)"
+                "INSERT INTO users (username, password, is_admin) VALUES (?, ?, 0)"
             );
             preparedStatement.setString(1, username);
             preparedStatement.setString(2, password);

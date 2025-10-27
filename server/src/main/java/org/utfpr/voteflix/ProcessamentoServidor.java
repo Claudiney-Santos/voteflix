@@ -13,15 +13,15 @@ public class ProcessamentoServidor {
     protected CallbackExcluirProprioUsuario callbackExcluirProprioUsuario;
 
     public interface CallbackOnLogin {
-        String onLogin(String usuario, int id);
+        String onLogin(String usuario, int id) throws Exception;
     }
 
     public interface CallbackOnLogout {
-        void onLogout(String token);
+        void onLogout(String token) throws Exception;
     }
 
     public interface CallbackValidateLogin {
-        int validateLogin(String username, String password);
+        int validateLogin(String username, String password) throws Exception;
     }
 
     public interface CallbackValidateLogout {
@@ -90,7 +90,7 @@ public class ProcessamentoServidor {
     public synchronized RespostaProcessamento processarMensagem(String mensagem) {
         RespostaProcessamento resposta = new RespostaProcessamento();
         JSONObject respostaJson = new JSONObject();
-        respostaJson.put("status", "500");
+        ProtocoloRetorno protocoloRetorno = new ProtocoloRetorno(500);
         try {
             JSONObject json = new JSONObject(mensagem);
             switch(json.getString("operacao")) {
@@ -99,34 +99,30 @@ public class ProcessamentoServidor {
                     String senha = json.getString("senha");
                     try {
                         String token = processarLogin(usuario, senha);
-                        respostaJson.put("status", "200");
                         respostaJson.put("token", token);
+                        protocoloRetorno = new ProtocoloRetorno(200);
                     } catch(ProtocoloException e) {
                         resposta.setErro(e);
-                        respostaJson.put("status", Integer.toString(e.getCodigo()));
+                        protocoloRetorno = new ProtocoloRetorno(e);
                     } catch (Exception e) {
                         resposta.setErro(e);
-                        respostaJson.put("status", "500");
                     }
                     break;
                 case "LOGOUT":
                     String token = json.getString("token");
                     try {
                         processarLogout(token);
-                        respostaJson.put("status", "200");
+                        protocoloRetorno = new ProtocoloRetorno(200);
                     } catch(ProtocoloException e) {
                         resposta.setErro(e);
-                        respostaJson.put("status", Integer.toString(e.getCodigo()));
+                        protocoloRetorno = new ProtocoloRetorno(e);
                     } catch (Exception e) {
                         resposta.setErro(e);
-                        respostaJson.put("status", "500");
                     }
                     break;
                 case "CRIAR_FILME":
-                    respostaJson.put("status", "500");
                     break;
                 case "CRIAR_REVIEW":
-                    respostaJson.put("status", "500");
                     break;
                 case "CRIAR_USUARIO":
                     JSONObject novoUsuario = json.getJSONObject("usuario");
@@ -134,49 +130,40 @@ public class ProcessamentoServidor {
                     senha = novoUsuario.getString("senha");
                     try {
                         processarCriarUsuario(nome, senha);
-                        respostaJson.put("status", "201");
+                        protocoloRetorno = new ProtocoloRetorno(201);
                     } catch(ProtocoloException e) {
                         resposta.setErro(e);
-                        respostaJson.put("status", Integer.toString(e.getCodigo()));
+                        protocoloRetorno = new ProtocoloRetorno(e);
                     } catch (Exception e) {
                         resposta.setErro(e);
-                        respostaJson.put("status", "500");
                     }
                     break;
                 case "LISTAR_FILMES":
-                    respostaJson.put("status", "500");
                     break;
                 case "LISTAR_REVIEWS_USUARIO":
-                    respostaJson.put("status", "500");
                     break;
                 case "BUSCAR_FILMES_ID":
-                    respostaJson.put("status", "500");
                     break;
                 case "LISTAR_USUARIOS":
-                    respostaJson.put("status", "500");
                     break;
                 case "LISTAR_PROPRIO_USUARIO":
                     String tokenListar = json.getString("token");
                     try {
                         String username = processarListarUsuarioProprio(tokenListar);
-                        respostaJson.put("status", "200");
+                        protocoloRetorno = new ProtocoloRetorno(200);
                         respostaJson.put("usuario", username);
                     } catch(ProtocoloException e) {
                         resposta.setErro(e);
-                        respostaJson.put("status", Integer.toString(e.getCodigo()));
+                        protocoloRetorno = new ProtocoloRetorno(e);
                     } catch (Exception e) {
                         resposta.setErro(e);
-                        respostaJson.put("status", "500");
                     }
                     break;
                 case "EDITAR_FILME":
-                    respostaJson.put("status", "500");
                     break;
                 case "EDITAR_REVIEW":
-                    respostaJson.put("status", "500");
                     break;
                 case "ADMIN_EDITAR_USUARIO":
-                    respostaJson.put("status", "500");
                     break;
                 case "EDITAR_PROPRIO_USUARIO":
                     String tokenEditar = json.getString("token");
@@ -184,43 +171,47 @@ public class ProcessamentoServidor {
                     String novaSenha = usuarioObject.getString("senha");
                     try {
                         processarEditarProprioUsuario(tokenEditar, novaSenha);
-                        respostaJson.put("status", "200");
+                        protocoloRetorno = new ProtocoloRetorno(200);
                     } catch(ProtocoloException e) {
                         resposta.setErro(e);
-                        respostaJson.put("status", Integer.toString(e.getCodigo()));
+                        protocoloRetorno = new ProtocoloRetorno(e);
                     } catch (Exception e) {
                         resposta.setErro(e);
-                        respostaJson.put("status", "500");
                     }
                     break;
                 case "EXCLUIR_FILME":
-                    respostaJson.put("status", "500");
                     break;
                 case "EXCLUIR_REVIEW":
-                    respostaJson.put("status", "500");
                     break;
                 case "ADMIN_EXCLUIR_USUARIO":
-                    respostaJson.put("status", "500");
                     break;
                 case "EXCLUIR_PROPRIO_USUARIO":
                     String tokenExcluir = json.getString("token");
                     try {
                         processarExcluirProprioUsuario(tokenExcluir);
-                        respostaJson.put("status", "200");
+                        protocoloRetorno = new ProtocoloRetorno(200);
                     } catch(ProtocoloException e) {
                         resposta.setErro(e);
-                        respostaJson.put("status", Integer.toString(e.getCodigo()));
+                        protocoloRetorno = new ProtocoloRetorno(e);
                     } catch (Exception e) {
                         resposta.setErro(e);
-                        respostaJson.put("status", "500");
                     }
                     break;
                 default:
-                    throw new JSONException("Operação desconhecida: " + json.getString("operacao"));
+                    resposta.setErro(ProtocoloException.erroCodigo(400));
+                    protocoloRetorno = new ProtocoloRetorno(400);
             }
         } catch (JSONException e) {
             resposta.setErro(e);
-            respostaJson.put("status", "422");
+            protocoloRetorno = new ProtocoloRetorno(422);
+        } catch(IllegalArgumentException e) {
+            resposta.setErro(e);
+            respostaJson.put("status", "500");
+            respostaJson.put("mensagem", ProtocoloException.erroCodigo(500).getMessage());
+        }
+        if(!respostaJson.has("status")) {
+            respostaJson.put("status", Integer.toString(protocoloRetorno.getCodigo()));
+            respostaJson.put("mensagem", protocoloRetorno.getMensagem());
         }
         resposta.setResposta(respostaJson.toString());
         return resposta;
@@ -233,7 +224,7 @@ public class ProcessamentoServidor {
             throw new Exception("Callback de login não foi definido.");
         int id = callbackValidateLogin.validateLogin(usuario, senha);
         if(id < 0)
-            throw ProtocoloException.erroCodigo(401);
+            throw ProtocoloException.erroCodigo(403);
         String token = callbackOnLogin.onLogin(usuario, id);
         return token;
     }
@@ -251,9 +242,9 @@ public class ProcessamentoServidor {
         if (callbackCriarUsuario == null)
             throw new Exception("Callback de criação de usuário não foi definido.");
         if(!Validacao.ehValidoNomeUsuario(usuario))
-            throw ProtocoloException.erroCodigo(400);
+            throw ProtocoloException.erroCodigo(405);
         else if(!Validacao.ehValidoSenhaUsuario(senha))
-            throw ProtocoloException.erroCodigo(400);
+            throw ProtocoloException.erroCodigo(405);
         callbackCriarUsuario.criarUsuario(usuario, senha);
     }
 
@@ -268,7 +259,7 @@ public class ProcessamentoServidor {
         if (callbackEditarProprioUsuario == null)
             throw new Exception("Callback de edição de usuário próprio não foi definido.");
         if(!Validacao.ehValidoSenhaUsuario(newPassword))
-            throw ProtocoloException.erroCodigo(400);
+            throw ProtocoloException.erroCodigo(405);
         callbackEditarProprioUsuario.editarProprioUsuario(token, newPassword);
     }
 
