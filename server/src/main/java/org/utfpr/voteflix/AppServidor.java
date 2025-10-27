@@ -153,19 +153,15 @@ public class AppServidor extends SwingWorker<Void, Void> {
             try {
                 Claims claims = validarToken(token);
                 String username = (String) claims.get("username");
-                String funcao = (String) claims.get("funcao");
-                // if(funcao.equals("admin"))
-                //     throw ProtocoloException.erroCodigo(403);
+                int id = (int) claims.get("id");
+                if(id != DatabaseManager.getUserId(username))
+                    throw ProtocoloException.erroCodigo(404);
                 DatabaseManager.updateUserPassword(username, novaSenha);
                 SwingUtilities.invokeLater(() -> {
                     adicionarAoLog("Usuário " + username + " alterou sua senha com sucesso.");
                 });
             } catch (ProtocoloException e) {
-                if(e.getCodigo() == 401) {
-                    throw ProtocoloException.erroCodigo(404);
-                } else {
-                    throw e;
-                }
+                throw e;
             } catch (Exception e) {
                 throw ProtocoloException.erroCodigo(500);
             }
@@ -174,9 +170,6 @@ public class AppServidor extends SwingWorker<Void, Void> {
             try {
                 Claims claims = validarToken(token);
                 String username = (String) claims.get("username");
-                String funcao = (String) claims.get("funcao");
-                // if(funcao.equals("admin"))
-                //     throw ProtocoloException.erroCodigo(403);
                 int id = (int) claims.get("id");
                 String idStr = Integer.toString(id);
                 DatabaseManager.removeUser(idStr);
@@ -185,11 +178,7 @@ public class AppServidor extends SwingWorker<Void, Void> {
                     adicionarAoLog("Usuário " + username + " excluiu sua conta com sucesso.");
                 });
             } catch (ProtocoloException e) {
-                if(e.getCodigo() == 401) {
-                    throw ProtocoloException.erroCodigo(404);
-                } else {
-                    throw e;
-                }
+                throw e;
             } catch (Exception e) {
                 System.out.println(e.getMessage());
                 throw ProtocoloException.erroCodigo(500);
@@ -223,7 +212,9 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 int userId = (int) claims.get("id");
                 if(user.equals(username) && userId == id)
                     return token;
-            } catch (Exception e) {}
+            } catch (Exception e) {
+                usuariosConectados.remove(token);
+            }
         }
         return null;
     }
@@ -232,7 +223,6 @@ public class AppServidor extends SwingWorker<Void, Void> {
         try {
             Claims claims = JWTUtil.validateToken(token);
             String username = (String) claims.get("username");
-            // int id = claims.get("id", Integer.class);
             if(!DatabaseManager.isUserRegistered(username))
                 throw ProtocoloException.erroCodigo(401);
             return claims;

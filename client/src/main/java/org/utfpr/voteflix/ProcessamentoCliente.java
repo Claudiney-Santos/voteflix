@@ -12,32 +12,32 @@ public class ProcessamentoCliente {
 
     public interface OnLoginCallback {
         void onSuccess(String token);
-        void onError(Exception e);
+        void onError(String status, Exception e);
     }
 
     public interface OnLogoutCallback {
         void onSuccess();
-        void onError(Exception e);
+        void onError(String status, Exception e);
     }
 
     public interface OnCriarContaCallback {
         void onSuccess();
-        void onError(Exception e);
+        void onError(String status, Exception e);
     }
 
     public interface OnPegarDadosContaCallback {
         void onSuccess(String usuario);
-        void onError(ProtocoloException e);
+        void onError(String status, Exception e);
     }
 
     public interface OnEditarSenhaCallback {
         void onSuccess();
-        void onError(ProtocoloException e);
+        void onError(String status, Exception e);
     }
 
     public interface OnExcluirContaCallback {
         void onSuccess();
-        void onError(ProtocoloException e);
+        void onError(String status, Exception e);
     }
 
     public ProcessamentoCliente() {
@@ -69,51 +69,86 @@ public class ProcessamentoCliente {
         this.excluirContaCallback = callback;
     }
 
-    public void processar(String mensagem, String resposta) throws Exception {
+    public void processar(String mensagem, String resposta) throws JSONException {
         JSONObject respostaJson = new JSONObject(resposta);
         String operacao = extrairOperacao(mensagem);
 
         if(operacao == null)
-            throw new Exception("Mensagem inválida.");
+            throw new JSONException("Erro: Servidor retornou resposta inválida.");
 
         String status = respostaJson.getString("status");
+        String statusMensagem = respostaJson.getString("mensagem");
+
+        final String statusDesconhecido = "600";
+        final String statusRespostaInvalida = "622";
+
+        Exception erroStatusDesconhecido = new Exception("Erro: Servidor retornou status inesperado " + status + "\nMensagem: " + statusMensagem);
 
         switch(operacao) {
             case "LOGIN":
                 try {
-                    if(status.equals("200")) {
-                        String token = respostaJson.getString("token");
-                        loginCallback.onSuccess(token);
-                    } else
-                        throw ProtocoloException.erroCodigo(Integer.parseInt(status));
-                } catch(ProtocoloException e) {
-                    loginCallback.onError(e);
+                    switch(status) {
+                        case "200":
+                            try {
+                                String token = respostaJson.getString("token");
+                                loginCallback.onSuccess(token);
+                            } catch(JSONException e) {
+                                status = statusRespostaInvalida;
+                                throw new Exception("Resposta do servidor inválida: token não encontrado.");
+                            }
+                            break;
+                        case "400":
+                        case "403":
+                        case "422":
+                        case "500":
+                            throw new Exception(statusMensagem);
+                        default:
+                            status = statusDesconhecido;
+                            throw erroStatusDesconhecido;
+                    }
                 } catch(Exception e) {
-                    loginCallback.onError(ProtocoloException.erroCodigo(422));
+                    loginCallback.onError(status, e);
                 }
                 break;
             case "LOGOUT":
                 try {
-                    if(status.equals("200")) {
-                        logoutCallback.onSuccess();
-                    } else
-                        throw ProtocoloException.erroCodigo(Integer.parseInt(status));
-                } catch(ProtocoloException e) {
-                    logoutCallback.onError(e);
+                    switch(status) {
+                        case "200":
+                            logoutCallback.onSuccess();
+                            break;
+                        case "400":
+                        case "401":
+                        case "404":
+                        case "422":
+                        case "500":
+                            throw new Exception(statusMensagem);
+                        default:
+                            status = statusDesconhecido;
+                            throw erroStatusDesconhecido;
+                    }
                 } catch(Exception e) {
-                    logoutCallback.onError(ProtocoloException.erroCodigo(422));
+                    logoutCallback.onError(status, e);
                 }
                 break;
             case "CRIAR_USUARIO":
                 try {
-                    if(status.equals("201")) {
-                        criarContaCallback.onSuccess();
-                    } else
-                        throw ProtocoloException.erroCodigo(Integer.parseInt(status));
-                } catch(ProtocoloException e) {
-                    criarContaCallback.onError(e);
+                    switch(status) {
+                        case "201":
+                            criarContaCallback.onSuccess();
+                            break;
+                        case "400":
+                        case "401":
+                        case "405":
+                        case "409":
+                        case "422":
+                        case "500":
+                            throw new Exception(statusMensagem);
+                        default:
+                            status = statusDesconhecido;
+                            throw erroStatusDesconhecido;
+                    }
                 } catch(Exception e) {
-                    criarContaCallback.onError(ProtocoloException.erroCodigo(422));
+                    criarContaCallback.onError(status, e);
                 }
                 break;
             case "LISTAR_PROPRIO_USUARIO":
@@ -123,34 +158,72 @@ public class ProcessamentoCliente {
                         pegarDadosContaCallback.onSuccess(usuario);
                     } else
                         throw ProtocoloException.erroCodigo(Integer.parseInt(status));
-                } catch(ProtocoloException e) {
-                    pegarDadosContaCallback.onError(e);
+                    switch(status) {
+                        case "200":
+                            try {
+                                String usuario = respostaJson.getString("usuario");
+                                pegarDadosContaCallback.onSuccess(usuario);
+                            } catch(JSONException e) {
+                                status = statusRespostaInvalida;
+                                throw new Exception("Resposta do servidor inválida: dados do usuário não encontrados.");
+                            }
+                            break;
+                        case "400":
+                        case "401":
+                        case "403":
+                        case "404":
+                        case "422":
+                        case "500":
+                            throw new Exception(statusMensagem);
+                        default:
+                            status = statusDesconhecido;
+                            throw erroStatusDesconhecido;
+                    }
                 } catch(Exception e) {
-                    pegarDadosContaCallback.onError(ProtocoloException.erroCodigo(422));
+                    pegarDadosContaCallback.onError(status, e);
                 }
                 break;
             case "EDITAR_PROPRIO_USUARIO":
                 try {
-                    if(status.equals("200")) {
-                        editarSenhaCallback.onSuccess();
-                    } else
-                        throw ProtocoloException.erroCodigo(Integer.parseInt(status));
-                } catch(ProtocoloException e) {
-                    editarSenhaCallback.onError(e);
+                    switch(status) {
+                        case "200":
+                            editarSenhaCallback.onSuccess();
+                            break;
+                        case "400":
+                        case "401":
+                        case "403":
+                        case "404":
+                        case "405":
+                        case "422":
+                        case "500":
+                            throw new Exception(statusMensagem);
+                        default:
+                            status = statusDesconhecido;
+                            throw erroStatusDesconhecido;
+                    }
                 } catch(Exception e) {
-                    editarSenhaCallback.onError(ProtocoloException.erroCodigo(422));
+                    editarSenhaCallback.onError(status, e);
                 }
                 break;
             case "EXCLUIR_PROPRIO_USUARIO":
                 try {
-                    if(status.equals("200")) {
-                        excluirContaCallback.onSuccess();
-                    } else
-                        throw ProtocoloException.erroCodigo(Integer.parseInt(status));
-                } catch(ProtocoloException e) {
-                    excluirContaCallback.onError(e);
+                    switch(status) {
+                        case "200":
+                            excluirContaCallback.onSuccess();
+                            break;
+                        case "400":
+                        case "401":
+                        case "403":
+                        case "404":
+                        case "422":
+                        case "500":
+                            throw new Exception(statusMensagem);
+                        default:
+                            status = statusDesconhecido;
+                            throw erroStatusDesconhecido;
+                    }
                 } catch(Exception e) {
-                    excluirContaCallback.onError(ProtocoloException.erroCodigo(422));
+                    excluirContaCallback.onError(status, e);
                 }
                 break;
             default:
