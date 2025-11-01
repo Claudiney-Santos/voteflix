@@ -3,6 +3,7 @@ package org.utfpr.voteflix;
 import java.io.File;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
 
@@ -143,11 +144,10 @@ public class DatabaseManager {
 
         try(
             Connection connection = DatabaseManager.getConnection();
-            Statement statement = connection.createStatement();
-        ) {
-            var preparedStatement = connection.prepareStatement(
+            PreparedStatement preparedStatement = connection.prepareStatement(
                 "INSERT INTO users (username, password, is_admin) VALUES (?, ?, 0)"
             );
+        ) {
             preparedStatement.setString(1, username);
             preparedStatement.setString(2, password);
             preparedStatement.executeUpdate();
@@ -160,11 +160,12 @@ public class DatabaseManager {
     public static int validateUserCredentials(String username, String password) {
         try (
             Connection connection = DatabaseManager.getConnection();
-            Statement statement = connection.createStatement();
-        ) {
-            var resultSet = statement.executeQuery(
-                "SELECT password, id FROM users WHERE username = '" + username + "'"
+            PreparedStatement preparedStatement = connection.prepareStatement(
+                "SELECT password, id FROM users WHERE username = ?"
             );
+        ) {
+            preparedStatement.setString(1, username);
+            var resultSet = preparedStatement.executeQuery();
             if (resultSet.next()) {
                 String storedPassword = resultSet.getString("password");
                 int id = resultSet.getInt("id");
@@ -201,11 +202,12 @@ public class DatabaseManager {
     public static int getUserId(String username) {
         try (
             Connection connection = DatabaseManager.getConnection();
-            Statement statement = connection.createStatement();
-        ) {
-            var resultSet = statement.executeQuery(
-                "SELECT id FROM users WHERE username = '" + username + "'"
+            PreparedStatement preparedStatement = connection.prepareStatement(
+                "SELECT id FROM users WHERE username = ?"
             );
+        ) {
+            preparedStatement.setString(1, username);
+            var resultSet = preparedStatement.executeQuery();
             if (resultSet.next()) {
                 int id = resultSet.getInt("id");
                 return id;
@@ -221,11 +223,12 @@ public class DatabaseManager {
     public static void removeUserByUsername(String username) {
         try (
             Connection connection = DatabaseManager.getConnection();
-            Statement statement = connection.createStatement();
-        ) {
-            int rowsAffected = statement.executeUpdate(
-                "DELETE FROM users WHERE username = '" + username + "'"
+            PreparedStatement preparedStatement = connection.prepareStatement(
+                "SELECT id FROM users WHERE username = ?"
             );
+        ) {
+            preparedStatement.setString(1, username);
+            int rowsAffected = preparedStatement.executeUpdate();
             if (rowsAffected > 0) {
                 System.out.println("Usuário removido com sucesso: username=" + username);
             } else {
@@ -239,11 +242,13 @@ public class DatabaseManager {
     public static void updateUserPassword(String username, String newPassword) {
         try (
             Connection connection = DatabaseManager.getConnection();
-            Statement statement = connection.createStatement();
-        ) {
-            int rowsAffected = statement.executeUpdate(
-                "UPDATE users SET password = '" + newPassword + "' WHERE username = '" + username + "'"
+            PreparedStatement preparedStatement = connection.prepareStatement(
+                "UPDATE users SET password = ? WHERE username = ?"
             );
+        ) {
+            preparedStatement.setString(1, newPassword);
+            preparedStatement.setString(2, username);
+            int rowsAffected = preparedStatement.executeUpdate();
             if (rowsAffected > 0) {
                 System.out.println("Senha do usuário atualizada com sucesso: " + username);
             } else {
