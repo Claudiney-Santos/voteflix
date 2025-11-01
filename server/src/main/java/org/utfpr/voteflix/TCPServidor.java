@@ -13,7 +13,7 @@ public class TCPServidor extends Thread {
     protected OnSocketClosed onSocketClosed;
 
     interface OnMessageReceived {
-        String messageReceived(String message);
+        RespostaProcessamento messageReceived(String message);
     }
 
     interface OnSocketClosed {
@@ -25,7 +25,18 @@ public class TCPServidor extends Thread {
         this.clientSocket = clientSocket;
         this.onMessageReceived = onMessageReceived;
         this.onSocketClosed = onSocketClosed;
-        start();
+    }
+
+    public TCPServidor(Socket clientSocket) {
+        this(clientSocket, null, null);
+    }
+
+    public void setOnMessageReceived(OnMessageReceived onMessageReceived) {
+        this.onMessageReceived = onMessageReceived;
+    }
+
+    public void setOnSocketClosed(OnSocketClosed onSocketClosed) {
+        this.onSocketClosed = onSocketClosed;
     }
 
     /**
@@ -41,14 +52,21 @@ public class TCPServidor extends Thread {
 
             String input;
 
+            if(onMessageReceived == null)
+                throw new IOException("OnMessageReceived nao foi definido.");
+
             while((input = in.readLine()) != null) {
                 System.out.println("Aguardando dados do cliente...");
-                String resposta = onMessageReceived.messageReceived(input);
+                RespostaProcessamento resposta = onMessageReceived.messageReceived(input);
 
-                out.println(resposta);
+                String mensagem = resposta.getResposta();
 
-                if(resposta == null)
-                    break;
+                out.println(mensagem);
+
+                if(resposta.getDeveFecharConexao()) {
+                   fecharSocket();
+                   break;
+                }
             }
 
             if(out != null) {
@@ -63,13 +81,20 @@ public class TCPServidor extends Thread {
         } catch (IOException e) {
             System.err.println("Problema com Servidor de Communicacao: " + e.getMessage());
         } finally {
-            try {
+            fecharSocket();
+        }
+    }
+
+    public void fecharSocket() {
+        try {
+            if(clientSocket != null) {
                 if(onSocketClosed != null)
                     onSocketClosed.socketClosed();
                 clientSocket.close();
-            } catch (IOException e) {
-                System.err.println("Problema ao fechar socket: " + e.getMessage());
+                clientSocket = null;
             }
+        } catch (IOException e) {
+            System.err.println("Problema ao fechar socket: " + e.getMessage());
         }
     }
 }

@@ -91,6 +91,7 @@ public class ProcessamentoServidor {
         RespostaProcessamento resposta = new RespostaProcessamento();
         JSONObject respostaJson = new JSONObject();
         ProtocoloRetorno protocoloRetorno = new ProtocoloRetorno(500);
+        boolean deveFecharConexao = false;
         try {
             JSONObject json = new JSONObject(mensagem);
             switch(json.getString("operacao")) {
@@ -113,6 +114,7 @@ public class ProcessamentoServidor {
                     try {
                         processarLogout(token);
                         protocoloRetorno = new ProtocoloRetorno(200);
+                        deveFecharConexao = true;
                     } catch(ProtocoloException e) {
                         resposta.setErro(e);
                         protocoloRetorno = new ProtocoloRetorno(e);
@@ -121,8 +123,12 @@ public class ProcessamentoServidor {
                     }
                     break;
                 case "CRIAR_FILME":
+                    resposta.setErro(ProtocoloException.erroCodigo(400));
+                    protocoloRetorno = new ProtocoloRetorno(400);
                     break;
                 case "CRIAR_REVIEW":
+                    resposta.setErro(ProtocoloException.erroCodigo(400));
+                    protocoloRetorno = new ProtocoloRetorno(400);
                     break;
                 case "CRIAR_USUARIO":
                     JSONObject novoUsuario = json.getJSONObject("usuario");
@@ -139,12 +145,20 @@ public class ProcessamentoServidor {
                     }
                     break;
                 case "LISTAR_FILMES":
+                    resposta.setErro(ProtocoloException.erroCodigo(400));
+                    protocoloRetorno = new ProtocoloRetorno(400);
                     break;
                 case "LISTAR_REVIEWS_USUARIO":
+                    resposta.setErro(ProtocoloException.erroCodigo(400));
+                    protocoloRetorno = new ProtocoloRetorno(400);
                     break;
                 case "BUSCAR_FILMES_ID":
+                    resposta.setErro(ProtocoloException.erroCodigo(400));
+                    protocoloRetorno = new ProtocoloRetorno(400);
                     break;
                 case "LISTAR_USUARIOS":
+                    resposta.setErro(ProtocoloException.erroCodigo(400));
+                    protocoloRetorno = new ProtocoloRetorno(400);
                     break;
                 case "LISTAR_PROPRIO_USUARIO":
                     String tokenListar = json.getString("token");
@@ -160,10 +174,16 @@ public class ProcessamentoServidor {
                     }
                     break;
                 case "EDITAR_FILME":
+                    resposta.setErro(ProtocoloException.erroCodigo(400));
+                    protocoloRetorno = new ProtocoloRetorno(400);
                     break;
                 case "EDITAR_REVIEW":
+                    resposta.setErro(ProtocoloException.erroCodigo(400));
+                    protocoloRetorno = new ProtocoloRetorno(400);
                     break;
                 case "ADMIN_EDITAR_USUARIO":
+                    resposta.setErro(ProtocoloException.erroCodigo(400));
+                    protocoloRetorno = new ProtocoloRetorno(400);
                     break;
                 case "EDITAR_PROPRIO_USUARIO":
                     String tokenEditar = json.getString("token");
@@ -180,16 +200,23 @@ public class ProcessamentoServidor {
                     }
                     break;
                 case "EXCLUIR_FILME":
+                    resposta.setErro(ProtocoloException.erroCodigo(400));
+                    protocoloRetorno = new ProtocoloRetorno(400);
                     break;
                 case "EXCLUIR_REVIEW":
+                    resposta.setErro(ProtocoloException.erroCodigo(400));
+                    protocoloRetorno = new ProtocoloRetorno(400);
                     break;
                 case "ADMIN_EXCLUIR_USUARIO":
+                    resposta.setErro(ProtocoloException.erroCodigo(400));
+                    protocoloRetorno = new ProtocoloRetorno(400);
                     break;
                 case "EXCLUIR_PROPRIO_USUARIO":
                     String tokenExcluir = json.getString("token");
                     try {
                         processarExcluirProprioUsuario(tokenExcluir);
                         protocoloRetorno = new ProtocoloRetorno(200);
+                        deveFecharConexao = true;
                     } catch(ProtocoloException e) {
                         resposta.setErro(e);
                         protocoloRetorno = new ProtocoloRetorno(e);
@@ -214,6 +241,7 @@ public class ProcessamentoServidor {
             respostaJson.put("mensagem", protocoloRetorno.getMensagem());
         }
         resposta.setResposta(respostaJson.toString());
+        resposta.setDeveFecharConexao(deveFecharConexao);
         return resposta;
     }
 

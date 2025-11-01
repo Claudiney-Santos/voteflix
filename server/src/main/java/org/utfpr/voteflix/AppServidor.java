@@ -242,7 +242,8 @@ public class AppServidor extends SwingWorker<Void, Void> {
         try {
             while (true) {
                 Socket clientSocket = serverSocket.accept();
-                new TCPServidor(clientSocket, message -> {
+                TCPServidor socket = new TCPServidor(clientSocket);
+                socket.setOnMessageReceived(message -> {
                     RespostaProcessamento resposta = processamentoServidor.processarMensagem(message);;
                     SwingUtilities.invokeLater(new Runnable() {
                         public void run() {
@@ -252,10 +253,9 @@ public class AppServidor extends SwingWorker<Void, Void> {
                             adicionarAoLog("Enviou: " + resposta.getResposta());
                         }
                     });
-                    return resposta.getResposta();
-                }, () -> {
-                    // Socket fechado
+                    return resposta;
                 });
+                socket.start();
                 System.out.println("Novo cliente conectado: " + clientSocket.getRemoteSocketAddress());
             }
         } catch (IOException e) {
