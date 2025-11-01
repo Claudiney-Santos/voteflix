@@ -1,6 +1,8 @@
 package org.utfpr.voteflix;
 
 import org.json.*;
+import java.util.HashMap;
+import java.util.ArrayList;
 
 public class ProcessamentoServidor {
     protected CallbackOnLogin callbackOnLogin;
@@ -8,6 +10,7 @@ public class ProcessamentoServidor {
     protected CallbackValidateLogin callbackValidateLogin;
     protected CallbackValidateLogout callbackValidateLogout;
     protected CallbackCriarUsuario callbackCriarUsuario;
+    protected CallbackListarUsuarios callbackListarUsuarios;
     protected CallbackListarUsuarioProprio callbackListarUsuarioProprio;
     protected CallbackEditarProprioUsuario callbackEditarProprioUsuario;
     protected CallbackExcluirProprioUsuario callbackExcluirProprioUsuario;
@@ -32,6 +35,10 @@ public class ProcessamentoServidor {
         void criarUsuario(String username, String password) throws Exception;
     }
 
+    public interface CallbackListarUsuarios {
+        ArrayList<HashMap<String,String>> listarUsuarios(String token) throws Exception;
+    }
+
     public interface CallbackListarUsuarioProprio {
         String listarUsuarioProprio(String token) throws Exception;
     }
@@ -50,6 +57,7 @@ public class ProcessamentoServidor {
         this.callbackOnLogout = null;
         this.callbackValidateLogout = null;
         this.callbackCriarUsuario = null;
+        this.callbackListarUsuarios = null;
         this.callbackListarUsuarioProprio = null;
         this.callbackEditarProprioUsuario = null;
         this.callbackExcluirProprioUsuario = null;
@@ -73,6 +81,10 @@ public class ProcessamentoServidor {
 
     public void setCallbackCriarUsuario(CallbackCriarUsuario callback) {
         this.callbackCriarUsuario = callback;
+    }
+
+    public void setCallbackListarUsuarios(CallbackListarUsuarios callback) {
+        this.callbackListarUsuarios = callback;
     }
 
     public void setCallbackListarUsuarioProprio(CallbackListarUsuarioProprio callback) {
@@ -157,8 +169,17 @@ public class ProcessamentoServidor {
                     protocoloRetorno = new ProtocoloRetorno(400);
                     break;
                 case "LISTAR_USUARIOS":
-                    resposta.setErro(ProtocoloException.erroCodigo(400));
-                    protocoloRetorno = new ProtocoloRetorno(400);
+                    token = json.getString("token");
+                    try {
+                        ArrayList<HashMap<String,String>> usuarios = processarListarUsuarios(token);
+                        respostaJson.put("usuarios", usuarios);
+                        protocoloRetorno = new ProtocoloRetorno(200);
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        protocoloRetorno = new ProtocoloRetorno(e);
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                    }
                     break;
                 case "LISTAR_PROPRIO_USUARIO":
                     String tokenListar = json.getString("token");
@@ -274,6 +295,12 @@ public class ProcessamentoServidor {
         else if(!Validacao.ehValidoSenhaUsuario(senha))
             throw ProtocoloException.erroCodigo(405);
         callbackCriarUsuario.criarUsuario(usuario, senha);
+    }
+
+    protected ArrayList<HashMap<String,String>> processarListarUsuarios(String token) throws Exception {
+        if(callbackListarUsuarios == null)
+            throw new Exception("Callback de listagem de usuários não foi definido.");
+        return callbackListarUsuarios.listarUsuarios(token);
     }
 
     protected String processarListarUsuarioProprio(String token) throws Exception {

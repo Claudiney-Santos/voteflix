@@ -4,7 +4,9 @@ import java.io.IOException;
 import java.net.*;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.ArrayList;
 
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
@@ -135,6 +137,30 @@ public class AppServidor extends SwingWorker<Void, Void> {
             SwingUtilities.invokeLater(() -> {
                 adicionarAoLog("Usuário " + username + " criado com sucesso.");
             });
+        });
+
+        processamentoServidor.setCallbackListarUsuarios((String token) -> {
+            try {
+                Claims claims = validarToken(token);
+                String funcao = (String) claims.get("funcao");
+                if(!funcao.equals("admin"))
+                    throw ProtocoloException.erroCodigo(403);
+                ArrayList<HashMap<String, String>> usuarios = new ArrayList<HashMap<String, String>>();
+                ArrayList<User> usuariosDb = DatabaseManager.getAllUsers();
+                for(User usuario : usuariosDb) {
+                    HashMap<String, String> usuarioMap = new HashMap<String, String>();
+                    usuarioMap.put("id", Integer.toString(usuario.getId()));
+                    usuarioMap.put("username", usuario.getUsername());
+                    usuarioMap.put("funcao", usuario.getFuncao());
+                    usuarios.add(usuarioMap);
+                }
+                return usuarios;
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+                throw ProtocoloException.erroCodigo(500);
+            }
         });
 
         processamentoServidor.setCallbackListarUsuarioProprio((token) -> {
