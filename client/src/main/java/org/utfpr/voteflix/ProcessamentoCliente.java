@@ -11,32 +11,32 @@ public class ProcessamentoCliente {
     protected OnExcluirContaCallback excluirContaCallback;
 
     public interface OnLoginCallback {
-        void onSuccess(String token);
+        void onSuccess(String mensagem, String token);
         void onError(String status, Exception e);
     }
 
     public interface OnLogoutCallback {
-        void onSuccess();
+        void onSuccess(String mensagem);
         void onError(String status, Exception e);
     }
 
     public interface OnCriarContaCallback {
-        void onSuccess();
+        void onSuccess(String mensagem);
         void onError(String status, Exception e);
     }
 
     public interface OnPegarDadosContaCallback {
-        void onSuccess(String usuario);
+        void onSuccess(String mensagem, String usuario);
         void onError(String status, Exception e);
     }
 
     public interface OnEditarSenhaCallback {
-        void onSuccess();
+        void onSuccess(String mensagem);
         void onError(String status, Exception e);
     }
 
     public interface OnExcluirContaCallback {
-        void onSuccess();
+        void onSuccess(String mensagem);
         void onError(String status, Exception e);
     }
 
@@ -91,7 +91,7 @@ public class ProcessamentoCliente {
                         case "200":
                             try {
                                 String token = respostaJson.getString("token");
-                                loginCallback.onSuccess(token);
+                                loginCallback.onSuccess(statusMensagem, token);
                             } catch(JSONException e) {
                                 status = statusRespostaInvalida;
                                 throw new Exception("Resposta do servidor inválida: token não encontrado.");
@@ -114,7 +114,7 @@ public class ProcessamentoCliente {
                 try {
                     switch(status) {
                         case "200":
-                            logoutCallback.onSuccess();
+                            logoutCallback.onSuccess(statusMensagem);
                             break;
                         case "400":
                         case "401":
@@ -134,7 +134,7 @@ public class ProcessamentoCliente {
                 try {
                     switch(status) {
                         case "201":
-                            criarContaCallback.onSuccess();
+                            criarContaCallback.onSuccess(statusMensagem);
                             break;
                         case "400":
                         case "401":
@@ -153,16 +153,11 @@ public class ProcessamentoCliente {
                 break;
             case "LISTAR_PROPRIO_USUARIO":
                 try {
-                    if(status.equals("200")) {
-                        String usuario = respostaJson.getString("usuario");
-                        pegarDadosContaCallback.onSuccess(usuario);
-                    } else
-                        throw ProtocoloException.erroCodigo(Integer.parseInt(status));
                     switch(status) {
                         case "200":
                             try {
                                 String usuario = respostaJson.getString("usuario");
-                                pegarDadosContaCallback.onSuccess(usuario);
+                                pegarDadosContaCallback.onSuccess(statusMensagem, usuario);
                             } catch(JSONException e) {
                                 status = statusRespostaInvalida;
                                 throw new Exception("Resposta do servidor inválida: dados do usuário não encontrados.");
@@ -187,7 +182,7 @@ public class ProcessamentoCliente {
                 try {
                     switch(status) {
                         case "200":
-                            editarSenhaCallback.onSuccess();
+                            editarSenhaCallback.onSuccess(statusMensagem);
                             break;
                         case "400":
                         case "401":
@@ -209,7 +204,7 @@ public class ProcessamentoCliente {
                 try {
                     switch(status) {
                         case "200":
-                            excluirContaCallback.onSuccess();
+                            excluirContaCallback.onSuccess(statusMensagem);
                             break;
                         case "400":
                         case "401":

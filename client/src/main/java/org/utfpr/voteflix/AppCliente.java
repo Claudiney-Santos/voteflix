@@ -35,10 +35,10 @@ public class AppCliente {
         processamentoCliente = new ProcessamentoCliente();
         processamentoCliente.setOnLoginCallback(new ProcessamentoCliente.OnLoginCallback() {
             @Override
-            public void onSuccess(String token) {
+            public void onSuccess(String mensagem, String token) {
                 tokenAcesso = token;
                 SwingUtilities.invokeLater(() -> {
-                    guiCliente.mostrarMensagem("Login efetuado com sucesso!");
+                    guiCliente.mostrarMensagem("Login efetuado com sucesso!\nMensagem recebida:\n" + mensagem);
                     guiCliente.telaPrincipal();
                 });
             }
@@ -63,10 +63,10 @@ public class AppCliente {
         });
         processamentoCliente.setOnLogoutCallback(new ProcessamentoCliente.OnLogoutCallback() {
             @Override
-            public void onSuccess() {
+            public void onSuccess(String mensagem) {
                 SwingUtilities.invokeLater(() -> {
                     ehAdmin = false;
-                    guiCliente.mostrarMensagem("Logout efetuado com sucesso.");
+                    guiCliente.mostrarMensagem("Logout efetuado com sucesso.\nMensagem recebida:\n" + mensagem);
                     fecharConexoes();
                     guiCliente.telaInicial();
                 });
@@ -91,9 +91,9 @@ public class AppCliente {
         });
         processamentoCliente.setOnCriarContaCallback(new ProcessamentoCliente.OnCriarContaCallback() {
             @Override
-            public void onSuccess() {
+            public void onSuccess(String mensagem) {
                 SwingUtilities.invokeLater(() -> {
-                    guiCliente.mostrarMensagem("Conta criada com sucesso! Agora você pode fazer login.");
+                    guiCliente.mostrarMensagem("Conta criada com sucesso! Agora você pode fazer login.\nMensagem recebida:\n" + mensagem);
                     guiCliente.telaLogin();
                 });
             }
@@ -118,8 +118,9 @@ public class AppCliente {
 
         processamentoCliente.setOnPegarDadosContaCallback(new ProcessamentoCliente.OnPegarDadosContaCallback() {
             @Override
-            public void onSuccess(String usuario) {
+            public void onSuccess(String mensagem, String usuario) {
                 SwingUtilities.invokeLater(() -> {
+                    guiCliente.mostrarMensagem("Dados da conta obtidos com sucesso.\nMensagem recebida:\n" + mensagem);
                     guiCliente.telaConta(usuario);
                 });
             }
@@ -143,9 +144,9 @@ public class AppCliente {
 
         processamentoCliente.setOnEditarSenhaCallback(new ProcessamentoCliente.OnEditarSenhaCallback() {
             @Override
-            public void onSuccess() {
+            public void onSuccess(String mensagem) {
                 SwingUtilities.invokeLater(() -> {
-                    guiCliente.mostrarMensagem("Senha alterada com sucesso.");
+                    guiCliente.mostrarMensagem("Senha alterada com sucesso.\nMensagem recebida:\n" + mensagem);
                     guiCliente.telaPrincipal();
                 });
             }
@@ -169,11 +170,11 @@ public class AppCliente {
 
         processamentoCliente.setOnExcluirContaCallback(new ProcessamentoCliente.OnExcluirContaCallback() {
             @Override
-            public void onSuccess() {
+            public void onSuccess(String mensagem) {
                 tokenAcesso = null;
                 fecharConexoes();
                 SwingUtilities.invokeLater(() -> {
-                    guiCliente.mostrarMensagem("Conta excluída com sucesso.");
+                    guiCliente.mostrarMensagem("Conta excluída com sucesso.\nMensagem recebida:\n" + mensagem);
                     guiCliente.telaInicial();
                 });
             }
@@ -390,8 +391,9 @@ public class AppCliente {
             System.out.println("Enviando mensagem ao servidor: " + mensagem);
             if(echoSocket != null && (echoSocket.isClosed() || !echoSocket.isConnected()))
                 echoSocket = null;
-            if(out == null || in == null || echoSocket == null) {
+            if(echoSocket == null || out == null || in == null) {
                 try {
+                    System.out.println("Tentando reconectar ao servidor...");
                     conectarAoServidor();
                 } catch(Exception e) {
                     SwingUtilities.invokeLater(() -> {
