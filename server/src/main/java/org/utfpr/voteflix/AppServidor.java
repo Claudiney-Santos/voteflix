@@ -72,12 +72,14 @@ public class AppServidor extends SwingWorker<Void, Void> {
         processamentoServidor.setCallbackValidateLogin((username, password) -> {
             return DatabaseManager.validateUserCredentials(username, password);
         });
-        processamentoServidor.setCallbackOnLogin((usuario, id) -> {
-            String token = pegarToken(usuario, id);
+        processamentoServidor.setCallbackOnLogin(user -> {
+            String token = pegarToken(user);
             if(token == null)
-                token = JWTUtil.generateToken(usuario, id);
+                token = JWTUtil.generateToken(user);
             try {
                 Claims claims = validarToken(token);
+                int id = (int) claims.get("id");
+                String usuario = (String) claims.get("username");
                 String funcao = (String) claims.get("funcao");
                 String mensagem;
                 if(usuariosConectados.contains(token))
@@ -202,15 +204,17 @@ public class AppServidor extends SwingWorker<Void, Void> {
         guiServidor.reportarErro(erro);
     }
 
-    static public String pegarToken(String username, int id) {
+    static public String pegarToken(User user) {
+        String username = user.getUsername();
+        int id = user.getId();
         for(String token : usuariosConectados) {
             try {
                 Claims claims = validarToken(token);
                 if(claims == null)
                     continue;
-                String user = (String) claims.get("username");
-                int userId = (int) claims.get("id");
-                if(user.equals(username) && userId == id)
+                String username_ = (String) claims.get("username");
+                int id_ = (int) claims.get("id");
+                if(username.equals(username_) && id == id_)
                     return token;
             } catch (Exception e) {
                 usuariosConectados.remove(token);

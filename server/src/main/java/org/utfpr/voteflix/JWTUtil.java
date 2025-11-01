@@ -22,17 +22,15 @@ public class JWTUtil {
      * @param userId The user's ID
      * @return JWT token as a String
      */
-    public static String generateToken(String username, int userId) {
-        String funcao = username.equals("admin") ? "admin" : "user";
-
+    public static String generateToken(User user) {
         Map<String, Object> claims = new HashMap<>();
-        claims.put("username", username);
-        claims.put("id", userId);
-        claims.put("funcao", funcao);
+        claims.put("username", user.getUsername());
+        claims.put("id", user.getId());
+        claims.put("funcao", user.getFuncao());
         
         return Jwts.builder()
                 .setClaims(claims)
-                .setSubject(username)
+                .setSubject(user.getUsername())
                 .setIssuedAt(new Date(System.currentTimeMillis()))
                 .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
                 .signWith(key, SignatureAlgorithm.HS256)

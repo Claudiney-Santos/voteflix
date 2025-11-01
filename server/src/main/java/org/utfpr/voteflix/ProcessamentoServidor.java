@@ -13,7 +13,7 @@ public class ProcessamentoServidor {
     protected CallbackExcluirProprioUsuario callbackExcluirProprioUsuario;
 
     public interface CallbackOnLogin {
-        String onLogin(String usuario, int id) throws Exception;
+        String onLogin(User user) throws Exception;
     }
 
     public interface CallbackOnLogout {
@@ -21,7 +21,7 @@ public class ProcessamentoServidor {
     }
 
     public interface CallbackValidateLogin {
-        int validateLogin(String username, String password) throws Exception;
+        User validateLogin(String username, String password) throws Exception;
     }
 
     public interface CallbackValidateLogout {
@@ -250,10 +250,10 @@ public class ProcessamentoServidor {
             throw new Exception("Callback de validação de login não foi definido.");
         if (callbackOnLogin == null)
             throw new Exception("Callback de login não foi definido.");
-        int id = callbackValidateLogin.validateLogin(usuario, senha);
-        if(id < 0)
+        User user = callbackValidateLogin.validateLogin(usuario, senha);
+        if(user == null)
             throw ProtocoloException.erroCodigo(403);
-        String token = callbackOnLogin.onLogin(usuario, id);
+        String token = callbackOnLogin.onLogin(user);
         return token;
     }
 

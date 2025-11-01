@@ -6,6 +6,7 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 
 public class DatabaseManager {
     private static final String DB_FILE = "serverUsers.db";
@@ -87,7 +88,6 @@ public class DatabaseManager {
             var resultSet = statement.executeQuery("SELECT COUNT(*) AS count FROM users WHERE username = 'admin'");
             if (resultSet.next() && resultSet.getInt("count") == 0) {
                 // Insert default admin user with password 'admin123'
-                String password = "admin";
                 statement.executeUpdate(
                     "INSERT INTO users (username, password, is_admin) VALUES ('admin', 'admin', 1)"
                 );
@@ -157,46 +157,27 @@ public class DatabaseManager {
         }
     }
 
-    public static int validateUserCredentials(String username, String password) {
+    public static User validateUserCredentials(String username, String password) {
         try (
             Connection connection = DatabaseManager.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(
-                "SELECT password, id FROM users WHERE username = ?"
+                "SELECT username, id, is_admin FROM users WHERE username = ? AND password = ?"
             );
         ) {
             preparedStatement.setString(1, username);
+            preparedStatement.setString(2, password);
             var resultSet = preparedStatement.executeQuery();
             if (resultSet.next()) {
-                String storedPassword = resultSet.getString("password");
                 int id = resultSet.getInt("id");
-                if(storedPassword.equals(password))
-                    return id;
-                else
-                    return -1;
-            }
+                boolean isAdmin = resultSet.getInt("is_admin") == 1;
+                String funcao = isAdmin ? "admin" : "user";
+                return new User(id, username, funcao);
+            } else
+                return null;
         } catch (SQLException e) {
             System.err.println("Erro ao validar credenciais: " + e.getMessage());
         }
-        return -1;
-    }
-
-    public static void removeUser(String id) {
-        try (
-            Connection connection = DatabaseManager.getConnection();
-            var preparedStatement = connection.prepareStatement(
-                "DELETE FROM users WHERE id = ?"
-            );
-        ) {
-            preparedStatement.setString(1, id);
-            int rowsAffected = preparedStatement.executeUpdate();
-            if (rowsAffected > 0) {
-                System.out.println("Usuário removido com sucesso: ID=" + id);
-            } else {
-                System.out.println("Nenhum usuário encontrado com ID: " + id);
-            }
-        } catch (SQLException e) {
-            System.err.println("Erro ao remover usuário: " + e.getMessage());
-        }
+        return null;
     }
 
     public static int getUserId(String username) {
@@ -217,6 +198,95 @@ public class DatabaseManager {
         } catch (SQLException e) {
             System.err.println("Erro ao obter ID do usuário: " + e.getMessage());
             return -1;
+        }
+    }
+
+    public static User getUserByUsername(String username) {
+        try(
+            Connection connection = DatabaseManager.getConnection();
+            PreparedStatement preparedStatement = connection.prepareStatement(
+                "SELECT id, username, is_admin FROM users WHERE username = ?"
+            );
+        ) {
+            preparedStatement.setString(1, username);
+            var resultSet = preparedStatement.executeQuery();
+            if (resultSet.next()) {
+                int id = resultSet.getInt("id");
+                String username_ = resultSet.getString("username");
+                boolean isAdmin = resultSet.getInt("is_admin") == 1;
+                String funcao = isAdmin ? "admin" : "user";
+                return new User(id, username_, funcao);
+            } else {
+                return null;
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao obter usuário: " + e.getMessage());
+            return null;
+        }
+    }
+
+    public static User getUserById(int id) {
+        try(
+            Connection connection = DatabaseManager.getConnection();
+            PreparedStatement preparedStatement = connection.prepareStatement(
+                "SELECT id, username, is_admin FROM users WHERE id = ?"
+            );
+        ) {
+            preparedStatement.setInt(1, id);
+            var resultSet = preparedStatement.executeQuery();
+            if (resultSet.next()) {
+                int id_ = resultSet.getInt("id");
+                String username = resultSet.getString("username");
+                boolean isAdmin = resultSet.getInt("is_admin") == 1;
+                String funcao = isAdmin ? "admin" : "user";
+                return new User(id_, username, funcao);
+            } else {
+                return null;
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao obter usuário: " + e.getMessage());
+            return null;
+        }
+    }
+
+    public static ArrayList<User> getAllUsers() {
+        ArrayList<User> users = new ArrayList<>();
+        try (
+            Connection connection = DatabaseManager.getConnection();
+            PreparedStatement preparedStatement = connection.prepareStatement(
+                "SELECT id, username, is_admin FROM users"
+            );
+        ) {
+            var resultSet = preparedStatement.executeQuery();
+            while (resultSet.next()) {
+                int id = resultSet.getInt("id");
+                String username = resultSet.getString("username");
+                boolean isAdmin = resultSet.getInt("is_admin") == 1;
+                String funcao = isAdmin ? "admin" : "user";
+                users.add(new User(id, username, funcao));
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao obter usuários: " + e.getMessage());
+        }
+        return users;
+    }
+
+    public static void removeUser(String id) {
+        try (
+            Connection connection = DatabaseManager.getConnection();
+            var preparedStatement = connection.prepareStatement(
+                "DELETE FROM users WHERE id = ?"
+            );
+        ) {
+            preparedStatement.setString(1, id);
+            int rowsAffected = preparedStatement.executeUpdate();
+            if (rowsAffected > 0) {
+                System.out.println("Usuário removido com sucesso: ID=" + id);
+            } else {
+                System.out.println("Nenhum usuário encontrado com ID: " + id);
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao remover usuário: " + e.getMessage());
         }
     }
 
