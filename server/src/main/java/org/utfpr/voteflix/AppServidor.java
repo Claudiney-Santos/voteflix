@@ -177,6 +177,26 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 throw ProtocoloException.erroCodigo(500);
             }
         });
+
+        processamentoServidor.setCallbackAdminEditarUsuario((token, idUsuario, novaSenha) -> {
+            try {
+                Claims claims = validarToken(token);
+                String funcao = (String) claims.get("funcao");
+                if(!funcao.equals("admin"))
+                    throw ProtocoloException.erroCodigo(403);
+                if(!DatabaseManager.isUserIdRegistered(idUsuario))
+                    throw ProtocoloException.erroCodigo(404);
+                DatabaseManager.updateUserPasswordById(idUsuario, novaSenha);
+                SwingUtilities.invokeLater(() -> {
+                    adicionarAoLog("Usuário com id " + idUsuario + " teve sua senha alterada com sucesso pelo admin.");
+                });
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+
         processamentoServidor.setCallbackEditarProprioUsuario((token, novaSenha) -> {
             try {
                 Claims claims = validarToken(token);

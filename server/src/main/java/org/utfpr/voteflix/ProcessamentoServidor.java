@@ -12,6 +12,7 @@ public class ProcessamentoServidor {
     protected CallbackCriarUsuario callbackCriarUsuario;
     protected CallbackListarUsuarios callbackListarUsuarios;
     protected CallbackListarUsuarioProprio callbackListarUsuarioProprio;
+    protected CallbackAdminEditarUsuario callbackAdminEditarUsuario;
     protected CallbackEditarProprioUsuario callbackEditarProprioUsuario;
     protected CallbackExcluirProprioUsuario callbackExcluirProprioUsuario;
 
@@ -43,6 +44,10 @@ public class ProcessamentoServidor {
         String listarUsuarioProprio(String token) throws Exception;
     }
 
+    public interface CallbackAdminEditarUsuario {
+        void adminEditarUsuario(String token, int id, String newPassword) throws Exception;
+    }
+
     public interface CallbackEditarProprioUsuario {
         void editarProprioUsuario(String token, String newPassword) throws Exception;
     }
@@ -59,6 +64,7 @@ public class ProcessamentoServidor {
         this.callbackCriarUsuario = null;
         this.callbackListarUsuarios = null;
         this.callbackListarUsuarioProprio = null;
+        this.callbackAdminEditarUsuario = null;
         this.callbackEditarProprioUsuario = null;
         this.callbackExcluirProprioUsuario = null;
     }
@@ -89,6 +95,10 @@ public class ProcessamentoServidor {
 
     public void setCallbackListarUsuarioProprio(CallbackListarUsuarioProprio callback) {
         this.callbackListarUsuarioProprio = callback;
+    }
+
+    public void setCallbackAdminEditarUsuario(CallbackAdminEditarUsuario callback) {
+        this.callbackAdminEditarUsuario = callback;
     }
 
     public void setCallbackEditarProprioUsuario(CallbackEditarProprioUsuario callback) {
@@ -203,8 +213,18 @@ public class ProcessamentoServidor {
                     protocoloRetorno = new ProtocoloRetorno(400);
                     break;
                 case "ADMIN_EDITAR_USUARIO":
-                    resposta.setErro(ProtocoloException.erroCodigo(400));
-                    protocoloRetorno = new ProtocoloRetorno(400);
+                    token = json.getString("token");
+                    try {
+                        String id = json.getString("id");
+                        String senhaNova = json.getJSONObject("usuario").getString("senha");
+                        processarAdminEditarUsuario(token, id, senhaNova);
+                        protocoloRetorno = new ProtocoloRetorno(200);
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        protocoloRetorno = new ProtocoloRetorno(e);
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                    }
                     break;
                 case "EDITAR_PROPRIO_USUARIO":
                     String tokenEditar = json.getString("token");
@@ -308,6 +328,14 @@ public class ProcessamentoServidor {
             throw new Exception("Callback de listagem de usuário próprio não foi definido.");
         String username = callbackListarUsuarioProprio.listarUsuarioProprio(token);
         return username;
+    }
+
+    protected void processarAdminEditarUsuario(String token, int id, String senhaNova) throws Exception {
+        if(callbackAdminEditarUsuario == null)
+            throw new Exception("Callback de edição de usuário por admin não foi definido.");
+        if(!Validacao.ehValidoSenhaUsuario(senhaNova))
+            throw ProtocoloException.erroCodigo(405);
+        callbackAdminEditarUsuario.adminEditarUsuario(token, id, senhaNova);
     }
 
     protected void processarEditarProprioUsuario(String token, String newPassword) throws Exception {

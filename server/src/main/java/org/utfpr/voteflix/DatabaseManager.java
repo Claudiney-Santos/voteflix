@@ -138,6 +138,24 @@ public class DatabaseManager {
         return false;
     }
 
+    public static boolean isUserIdRegistered(int id) {
+        try (
+            Connection connection = DatabaseManager.getConnection();
+            var preparedStatement = connection.prepareStatement(
+                "SELECT COUNT(*) AS count FROM users WHERE id = ?"
+            );
+        ) {
+            preparedStatement.setInt(1, id);
+            var resultSet = preparedStatement.executeQuery();
+            if (resultSet.next()) {
+                return resultSet.getInt("count") > 0;
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao verificar usuário: " + e.getMessage());
+        }
+        return false;
+    }
+
     public static void registerUser(String username, String password) throws IllegalArgumentException {
         if(isUserRegistered(username))
             throw new IllegalArgumentException("Usuário já registrado: " + username);
@@ -318,6 +336,26 @@ public class DatabaseManager {
         ) {
             preparedStatement.setString(1, newPassword);
             preparedStatement.setString(2, username);
+            int rowsAffected = preparedStatement.executeUpdate();
+            if (rowsAffected > 0) {
+                System.out.println("Senha do usuário atualizada com sucesso: " + username);
+            } else {
+                System.out.println("Nenhum usuário encontrado com username: " + username);
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao atualizar senha do usuário: " + e.getMessage());
+        }
+    }
+
+    public static void updateUserPasswordById(int id, String newPassword) {
+        try (
+            Connection connection = DatabaseManager.getConnection();
+            PreparedStatement preparedStatement = connection.prepareStatement(
+                "UPDATE users SET password = ? WHERE id = ?"
+            );
+        ) {
+            preparedStatement.setString(1, newPassword);
+            preparedStatement.setInt(2, id);
             int rowsAffected = preparedStatement.executeUpdate();
             if (rowsAffected > 0) {
                 System.out.println("Senha do usuário atualizada com sucesso: " + username);
