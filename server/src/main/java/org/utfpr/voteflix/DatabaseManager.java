@@ -289,14 +289,14 @@ public class DatabaseManager {
         return users;
     }
 
-    public static void removeUser(String id) {
+    public static void removeUser(int id) {
         try (
             Connection connection = DatabaseManager.getConnection();
             var preparedStatement = connection.prepareStatement(
                 "DELETE FROM users WHERE id = ?"
             );
         ) {
-            preparedStatement.setString(1, id);
+            preparedStatement.setInt(1, id);
             int rowsAffected = preparedStatement.executeUpdate();
             if (rowsAffected > 0) {
                 System.out.println("Usuário removido com sucesso: ID=" + id);
@@ -358,9 +358,9 @@ public class DatabaseManager {
             preparedStatement.setInt(2, id);
             int rowsAffected = preparedStatement.executeUpdate();
             if (rowsAffected > 0) {
-                System.out.println("Senha do usuário atualizada com sucesso: " + username);
+                System.out.println("Senha do usuário atualizada com sucesso: " + id);
             } else {
-                System.out.println("Nenhum usuário encontrado com username: " + username);
+                System.out.println("Nenhum usuário encontrado com username: " + id);
             }
         } catch (SQLException e) {
             System.err.println("Erro ao atualizar senha do usuário: " + e.getMessage());

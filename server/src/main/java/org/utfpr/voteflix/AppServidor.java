@@ -214,13 +214,33 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 throw ProtocoloException.erroCodigo(500);
             }
         });
+
+        processamentoServidor.setCallbackAdminExcluirUsuario((token, idUsuario) -> {
+            try {
+                Claims claims = validarToken(token);
+                String funcao = (String) claims.get("funcao");
+                if(!funcao.equals("admin"))
+                    throw ProtocoloException.erroCodigo(403);
+                if(!DatabaseManager.isUserIdRegistered(idUsuario))
+                    throw ProtocoloException.erroCodigo(404);
+                DatabaseManager.removeUser(idUsuario);
+                SwingUtilities.invokeLater(() -> {
+                    adicionarAoLog("Usuário com id " + idUsuario + " excluído com sucesso pelo admin.");
+                });
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+
         processamentoServidor.setCallbackExcluirProprioUsuario(token -> {
             try {
                 Claims claims = validarToken(token);
                 String username = (String) claims.get("username");
                 int id = (int) claims.get("id");
-                String idStr = Integer.toString(id);
-                DatabaseManager.removeUser(idStr);
+                DatabaseManager.removeUser(id);
                 usuariosConectados.remove(token);
                 SwingUtilities.invokeLater(() -> {
                     adicionarAoLog("Usuário " + username + " excluiu sua conta com sucesso.");

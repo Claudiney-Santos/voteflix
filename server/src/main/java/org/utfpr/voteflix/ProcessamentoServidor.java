@@ -14,6 +14,7 @@ public class ProcessamentoServidor {
     protected CallbackListarUsuarioProprio callbackListarUsuarioProprio;
     protected CallbackAdminEditarUsuario callbackAdminEditarUsuario;
     protected CallbackEditarProprioUsuario callbackEditarProprioUsuario;
+    protected CallbackAdminExcluirUsuario callbackAdminExcluirUsuario;
     protected CallbackExcluirProprioUsuario callbackExcluirProprioUsuario;
 
     public interface CallbackOnLogin {
@@ -52,6 +53,10 @@ public class ProcessamentoServidor {
         void editarProprioUsuario(String token, String newPassword) throws Exception;
     }
 
+    public interface CallbackAdminExcluirUsuario {
+        void adminExcluirUsuario(String token, int id) throws Exception;
+    }
+
     public interface CallbackExcluirProprioUsuario {
         void excluirProprioUsuario(String token) throws Exception;
     }
@@ -66,6 +71,7 @@ public class ProcessamentoServidor {
         this.callbackListarUsuarioProprio = null;
         this.callbackAdminEditarUsuario = null;
         this.callbackEditarProprioUsuario = null;
+        this.callbackAdminExcluirUsuario = null;
         this.callbackExcluirProprioUsuario = null;
     }
 
@@ -103,6 +109,10 @@ public class ProcessamentoServidor {
 
     public void setCallbackEditarProprioUsuario(CallbackEditarProprioUsuario callback) {
         this.callbackEditarProprioUsuario = callback;
+    }
+
+    public void setCallbackAdminExcluirUsuario(CallbackAdminExcluirUsuario callback) {
+        this.callbackAdminExcluirUsuario = callback;
     }
 
     public void setCallbackExcluirProprioUsuario(CallbackExcluirProprioUsuario callback) {
@@ -215,7 +225,7 @@ public class ProcessamentoServidor {
                 case "ADMIN_EDITAR_USUARIO":
                     token = json.getString("token");
                     try {
-                        String id = json.getString("id");
+                        int id = Integer.parseInt(json.getString("id"));
                         String senhaNova = json.getJSONObject("usuario").getString("senha");
                         processarAdminEditarUsuario(token, id, senhaNova);
                         protocoloRetorno = new ProtocoloRetorno(200);
@@ -249,8 +259,17 @@ public class ProcessamentoServidor {
                     protocoloRetorno = new ProtocoloRetorno(400);
                     break;
                 case "ADMIN_EXCLUIR_USUARIO":
-                    resposta.setErro(ProtocoloException.erroCodigo(400));
-                    protocoloRetorno = new ProtocoloRetorno(400);
+                    token = json.getString("token");
+                    try {
+                        int id = Integer.parseInt(json.getString("id"));
+                        processarAdminExcluirUsuario(token, id);
+                        protocoloRetorno = new ProtocoloRetorno(200);
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        protocoloRetorno = new ProtocoloRetorno(e);
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                    }
                     break;
                 case "EXCLUIR_PROPRIO_USUARIO":
                     String tokenExcluir = json.getString("token");
@@ -344,6 +363,12 @@ public class ProcessamentoServidor {
         if(!Validacao.ehValidoSenhaUsuario(newPassword))
             throw ProtocoloException.erroCodigo(405);
         callbackEditarProprioUsuario.editarProprioUsuario(token, newPassword);
+    }
+
+    protected void processarAdminExcluirUsuario(String token, int id) throws Exception {
+        if(callbackAdminExcluirUsuario == null)
+            throw new Exception("Callback de exclusão de usuário por admin não foi definido.");
+        callbackAdminExcluirUsuario.adminExcluirUsuario(token, id);
     }
 
     protected void processarExcluirProprioUsuario(String token) throws Exception {
