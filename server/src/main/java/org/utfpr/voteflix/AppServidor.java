@@ -219,7 +219,8 @@ public class AppServidor extends SwingWorker<Void, Void> {
             try {
                 Claims claims = validarToken(token);
                 String funcao = (String) claims.get("funcao");
-                if(!funcao.equals("admin"))
+                int id = (int) claims.get("id");
+                if(!funcao.equals("admin") || id == idUsuario)
                     throw ProtocoloException.erroCodigo(403);
                 if(!DatabaseManager.isUserIdRegistered(idUsuario))
                     throw ProtocoloException.erroCodigo(404);
@@ -240,6 +241,9 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 Claims claims = validarToken(token);
                 String username = (String) claims.get("username");
                 int id = (int) claims.get("id");
+                String funcao = (String) claims.get("funcao");
+                if(funcao.equals("admin"))
+                    throw ProtocoloException.erroCodigo(403);
                 DatabaseManager.removeUser(id);
                 usuariosConectados.remove(token);
                 SwingUtilities.invokeLater(() -> {

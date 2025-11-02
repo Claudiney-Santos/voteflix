@@ -21,6 +21,8 @@ public class GUICliente extends JFrame {
     protected JButton botaoDesconectar;
     protected JButton botaoVoltarTelaPrincipal;
 
+    protected boolean isAdmin;
+
     interface OnPressedBotaoConectarServidor {
         void onPressed(String endereco, int porta);
     }
@@ -99,6 +101,8 @@ public class GUICliente extends JFrame {
         botaoVoltarTelaPrincipal.addActionListener(e -> {
             telaPrincipal();
         });
+
+        isAdmin = false;
     }
 
     GUICliente(OnClosedWindow callbackClosedWindow) {
@@ -120,6 +124,14 @@ public class GUICliente extends JFrame {
                 }
             }
         });
+    }
+
+    public boolean getIsAdmin() {
+        return isAdmin;
+    }
+
+    public void setIsAdmin(boolean isAdmin) {
+        this.isAdmin = isAdmin;
     }
 
     public void setCallbackConectarServidor(OnPressedBotaoConectarServidor callback) {
@@ -370,7 +382,8 @@ public class GUICliente extends JFrame {
         painelConta.add(botaoVoltarTelaPrincipal);
         painelConta.add(labelUsuario);
         painelConta.add(botaoMudarSenha);
-        painelConta.add(botaoExcluirConta);
+        if(!isAdmin)
+            painelConta.add(botaoExcluirConta);
 
         this.setContentPane(painelConta);
         this.repaint();

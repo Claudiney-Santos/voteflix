@@ -47,6 +47,7 @@ public class AppCliente {
             public void onError(String status, Exception e) {
                 SwingUtilities.invokeLater(() -> {
                     ehAdmin = false;
+                    guiCliente.setIsAdmin(ehAdmin);
                     guiCliente.reportarErro(e.getMessage());
                     guiCliente.telaLogin();
                     switch(status) {
@@ -66,6 +67,7 @@ public class AppCliente {
             public void onSuccess(String mensagem) {
                 SwingUtilities.invokeLater(() -> {
                     ehAdmin = false;
+                    guiCliente.setIsAdmin(ehAdmin);
                     guiCliente.mostrarMensagem("Logout efetuado com sucesso.\nMensagem recebida:\n" + mensagem);
                     fecharConexoes();
                     guiCliente.telaInicial();
@@ -247,6 +249,7 @@ public class AppCliente {
                 return;
             }
             ehAdmin = usuario.equals("admin");
+            guiCliente.setIsAdmin(ehAdmin);
             enviarMensagem(resposta.getResposta());
         });
 
