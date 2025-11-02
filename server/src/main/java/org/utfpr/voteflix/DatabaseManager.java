@@ -9,7 +9,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 
 public class DatabaseManager {
-    private static final String DB_FILE = "serverUsers.db";
+    private static final String DB_FILE = "server_data.db";
     private static String dbPath;
 
     /**
@@ -32,12 +32,14 @@ public class DatabaseManager {
         
         // Connect to the database (SQLite creates it automatically if it doesn't exist)
         Connection connection = DriverManager.getConnection("jdbc:sqlite:" + dbPath);
-        
+
         // Create schema if tables don't exist
         createSchema(connection);
 
-        removeUserByUsername("admin");
+        addDefaultGenres(connection);
+
         addDefaultAdminUser(connection);
+        updateUserPassword("admin", "admin");
         
         return connection;
     }
@@ -53,32 +55,56 @@ public class DatabaseManager {
             // Create users table if it doesn't exist
             System.out.println("Verificando/criando schema do banco de dados...");
             statement.execute(
-                "CREATE TABLE IF NOT EXISTS users (" +
-                "    id INTEGER PRIMARY KEY AUTOINCREMENT," +
-                "    username TEXT NOT NULL UNIQUE," +
-                "    password TEXT NOT NULL," +
-                "    is_admin INTEGER NOT NULL" +
+                "create table if not exists users (" +
+                    "id integer primary key autoincrement," +
+                    "username text not null unique," +
+                    "password text not null," +
+                    "is_admin integer not null" +
+                ")"
+            );
+            statement.execute(
+                "create table if not exists genres (" +
+                    "id integer primary key autoincrement," +
+                    "name text not null unique" +
+                ")"
+            );
+            statement.execute(
+                "create table if not exists movies (" +
+                    "id integer primary key autoincrement," +
+                    "title text not null," +
+                    "year integer not null," +
+                    "director text not null," +
+                    "description text" +
+                ")"
+            );
+            statement.execute(
+                "create table if not exists movie_genres (" +
+                    "movie_id integer not null," +
+                    "genre_id integer not null," +
+                    "primary key (movie_id, genre_id)," +
+                    "foreign key (movie_id) references movies(id)," +
+                    "foreign key (genre_id) references genres(id)" +
                 ")"
             );
             
-            // Create votes table if it doesn't exist (example)
-            // statement.execute(
-            //     "CREATE TABLE IF NOT EXISTS votes (" +
-            //     "    id INTEGER PRIMARY KEY AUTOINCREMENT," +
-            //     "    user_id INTEGER NOT NULL," +
-            //     "    movie_title TEXT NOT NULL," +
-            //     "    vote_value INTEGER NOT NULL," +
-            //     "    created_at DATETIME DEFAULT CURRENT_TIMESTAMP," +
-            //     "    FOREIGN KEY (user_id) REFERENCES users(id)" +
-            //     ")"
-            // );
-            
-            // Create index on username for faster lookups
-            statement.execute(
-                "CREATE INDEX IF NOT EXISTS idx_username ON users(username)"
-            );
-            
             System.out.println("Schema do banco de dados verificado/criado com sucesso.");
+        }
+    }
+
+    private static void addDefaultGenres(Connection connection) throws SQLException {
+        String[] defaultGenres = {
+            "Ação", "Aventura", "Comédia", "Drama", "Fantasia", "Ficção Científica", "Terror",
+            "Romance", "Documentário", "Musical", "Animação"
+        };
+
+        try (PreparedStatement preparedStatement = connection.prepareStatement(
+            "INSERT OR IGNORE INTO genres (name) VALUES (?)"
+        )) {
+            for (String genre : defaultGenres) {
+                preparedStatement.setString(1, genre);
+                preparedStatement.executeUpdate();
+            }
+            System.out.println("Gêneros padrão adicionados ao banco de dados.");
         }
     }
 
