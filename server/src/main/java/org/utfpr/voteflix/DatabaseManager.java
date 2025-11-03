@@ -385,6 +385,10 @@ public class DatabaseManager {
         return null;
     }
 
+    public static boolean isMovieRegistered(String title, int year, String director) throws SQLException {
+        return getMovie(title, year, director) != null;
+    }
+
     public static Movie getMovieById(int movieId) throws SQLException {
         Connection connection = DatabaseManager.getConnection();
         PreparedStatement preparedStatement = connection.prepareStatement(
