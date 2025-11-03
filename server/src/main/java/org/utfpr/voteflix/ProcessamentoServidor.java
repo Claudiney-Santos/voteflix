@@ -51,7 +51,7 @@ public class ProcessamentoServidor {
     }
 
     public interface CallbackListarUsuarios {
-        ArrayList<HashMap<String,String>> listarUsuarios(String token) throws Exception;
+        ArrayList<User> listarUsuarios(String token) throws Exception;
     }
 
     public interface CallbackListarUsuarioProprio {
@@ -258,8 +258,15 @@ public class ProcessamentoServidor {
                 case "LISTAR_USUARIOS":
                     token = json.getString("token");
                     try {
-                        ArrayList<HashMap<String,String>> usuarios = processarListarUsuarios(token);
-                        respostaJson.put("usuarios", usuarios);
+                        ArrayList<User> usuarios = processarListarUsuarios(token);
+                        JSONArray usuariosArray = new JSONArray();
+                        for(User usuarioObj : usuarios) {
+                            JSONObject usuarioJson = new JSONObject();
+                            usuarioJson.put("id", usuarioObj.getId());
+                            usuarioJson.put("nome", usuarioObj.getUsername());
+                            usuariosArray.put(usuarioJson);
+                        }
+                        respostaJson.put("usuarios", usuariosArray);
                         protocoloRetorno = new ProtocoloRetorno(200);
                     } catch(ProtocoloException e) {
                         resposta.setErro(e);
@@ -431,7 +438,7 @@ public class ProcessamentoServidor {
         return callbackListarFilmes.listarFilmes(token);
     }
 
-    protected ArrayList<HashMap<String,String>> processarListarUsuarios(String token) throws Exception {
+    protected ArrayList<User> processarListarUsuarios(String token) throws Exception {
         if(callbackListarUsuarios == null)
             throw new Exception("Callback de listagem de usuários não foi definido.");
         return callbackListarUsuarios.listarUsuarios(token);
