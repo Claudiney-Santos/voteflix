@@ -160,6 +160,18 @@ public class AppServidor extends SwingWorker<Void, Void> {
             });
         });
 
+        processamentoServidor.setCallbackListarFilmes((String token) -> {
+            try {
+                validarToken(token);
+                return DatabaseManager.getAllMovies();
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+
         processamentoServidor.setCallbackListarUsuarios((String token) -> {
             try {
                 Claims claims = validarToken(token);

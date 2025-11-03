@@ -14,6 +14,7 @@ public class ProcessamentoServidor {
     protected CallbackValidateLogout callbackValidateLogout;
     protected CallbackCriarFilme callbackCriarFilme;
     protected CallbackCriarUsuario callbackCriarUsuario;
+    protected CallbackListarFilmes callbackListarFilmes;
     protected CallbackListarUsuarios callbackListarUsuarios;
     protected CallbackListarUsuarioProprio callbackListarUsuarioProprio;
     protected CallbackAdminEditarUsuario callbackAdminEditarUsuario;
@@ -43,6 +44,10 @@ public class ProcessamentoServidor {
 
     public interface CallbackCriarUsuario {
         void criarUsuario(String username, String password) throws Exception;
+    }
+
+    public interface CallbackListarFilmes {
+        ArrayList<Movie> listarFilmes(String token) throws Exception;
     }
 
     public interface CallbackListarUsuarios {
@@ -76,6 +81,7 @@ public class ProcessamentoServidor {
         this.callbackValidateLogout = null;
         this.callbackCriarFilme = null;
         this.callbackCriarUsuario = null;
+        this.callbackListarFilmes = null;
         this.callbackListarUsuarios = null;
         this.callbackListarUsuarioProprio = null;
         this.callbackAdminEditarUsuario = null;
@@ -106,6 +112,10 @@ public class ProcessamentoServidor {
 
     public void setCallbackCriarUsuario(CallbackCriarUsuario callback) {
         this.callbackCriarUsuario = callback;
+    }
+
+    public void setCallbackListarFilmes(CallbackListarFilmes callback) {
+        this.callbackListarFilmes = callback;
     }
 
     public void setCallbackListarUsuarios(CallbackListarUsuarios callback) {
@@ -208,8 +218,34 @@ public class ProcessamentoServidor {
                     }
                     break;
                 case "LISTAR_FILMES":
-                    resposta.setErro(ProtocoloException.erroCodigo(400));
-                    protocoloRetorno = new ProtocoloRetorno(400);
+                    token = json.getString("token");
+                    try {
+                        ArrayList<Movie> filmes = processarListarFilmes(token);
+                        protocoloRetorno = new ProtocoloRetorno(200);
+                        JSONArray filmesArray = new JSONArray();
+                        for(Movie filmeObj : filmes) {
+                            JSONObject filmeJson = new JSONObject();
+                            filmeJson.put("id", filmeObj.getId());
+                            filmeJson.put("titulo", filmeObj.getTitle());
+                            filmeJson.put("ano", filmeObj.getYear());
+                            filmeJson.put("diretor", filmeObj.getDirector());
+                            filmeJson.put("sinopse", filmeObj.getSynopsis());
+                            JSONArray generosJson = new JSONArray();
+                            for(Genre genero : filmeObj.getGenres()) {
+                                generosJson.put(genero.getDisplayName());
+                            }
+                            filmeJson.put("generos", generosJson);
+                            filmeJson.put("nota", filmeObj.getAverageRating());
+                            filmeJson.put("qnt_avaliacoes", filmeObj.getVoteCount());
+                            filmesArray.put(filmeJson);
+                        }
+                        respostaJson.put("filmes", filmesArray);
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        protocoloRetorno = new ProtocoloRetorno(e);
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                    }
                     break;
                 case "LISTAR_REVIEWS_USUARIO":
                     resposta.setErro(ProtocoloException.erroCodigo(400));
@@ -387,6 +423,12 @@ public class ProcessamentoServidor {
         else if(!Validacao.ehValidoSenhaUsuario(senha))
             throw ProtocoloException.erroCodigo(405);
         callbackCriarUsuario.criarUsuario(usuario, senha);
+    }
+
+    protected ArrayList<Movie> processarListarFilmes(String token) throws Exception {
+        if(callbackListarFilmes == null)
+            throw new Exception("Callback de listagem de filmes não foi definido.");
+        return callbackListarFilmes.listarFilmes(token);
     }
 
     protected ArrayList<HashMap<String,String>> processarListarUsuarios(String token) throws Exception {
