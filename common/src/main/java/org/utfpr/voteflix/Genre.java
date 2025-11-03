@@ -22,4 +22,13 @@ public enum Genre {
     public String getDisplayName() {
         return displayName;
     }
+
+    static public Genre fromDisplayName(String genre) {
+        if(genre == null)
+            return null;
+        for (Genre g : Genre.values())
+            if (g.getDisplayName().equalsIgnoreCase(genre))
+                return g;
+        return null;
+    }
 }
