@@ -200,6 +200,28 @@ public class AppServidor extends SwingWorker<Void, Void> {
             }
         });
 
+        processamentoServidor.setCallbackAdminEditarFilme((token, idFilme, novoTitulo, novoAno, novoDiretor, novaSinopse, novosGeneros) -> {
+            try {
+                Claims claims = validarToken(token);
+                String funcao = (String) claims.get("funcao");
+                if(!funcao.equals("admin"))
+                    throw ProtocoloException.erroCodigo(403);
+                if(!DatabaseManager.isMovieIdRegistered(idFilme))
+                    throw ProtocoloException.erroCodigo(404);
+                if(DatabaseManager.isMovieRegistered(novoTitulo, novoAno, novoDiretor))
+                    throw ProtocoloException.erroCodigo(409);
+                DatabaseManager.updateMovie(idFilme, novoTitulo, novoDiretor, novoAno, novosGeneros, novaSinopse);
+                SwingUtilities.invokeLater(() -> {
+                    adicionarAoLog("Filme com id " + idFilme + " editado com sucesso pelo admin.");
+                });
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+
         processamentoServidor.setCallbackAdminEditarUsuario((token, idUsuario, novaSenha) -> {
             try {
                 Claims claims = validarToken(token);

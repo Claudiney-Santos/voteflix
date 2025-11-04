@@ -411,6 +411,10 @@ public class DatabaseManager {
         }
     }
 
+    public static boolean isMovieIdRegistered(int movieId) throws SQLException {
+        return getMovieById(movieId) != null;
+    }
+
     public static void addMovie(String title, int year, String director, String description, ArrayList<Genre> genres) throws SQLException, IllegalArgumentException {
         if(getMovie(title, year, director) != null) {
             System.out.println("Filme já existe no banco de dados: " + title);
