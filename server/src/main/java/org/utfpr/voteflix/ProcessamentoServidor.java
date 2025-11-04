@@ -20,6 +20,7 @@ public class ProcessamentoServidor {
     protected CallbackAdminEditarFilme callbackAdminEditarFilme;
     protected CallbackAdminEditarUsuario callbackAdminEditarUsuario;
     protected CallbackEditarProprioUsuario callbackEditarProprioUsuario;
+    protected CallbackAdminExcluirFilme callbackAdminExcluirFilme;
     protected CallbackAdminExcluirUsuario callbackAdminExcluirUsuario;
     protected CallbackExcluirProprioUsuario callbackExcluirProprioUsuario;
 
@@ -71,6 +72,10 @@ public class ProcessamentoServidor {
         void editarProprioUsuario(String token, String newPassword) throws Exception;
     }
 
+    public interface CallbackAdminExcluirFilme {
+        void adminExcluirFilme(String token, int id) throws Exception;
+    }
+
     public interface CallbackAdminExcluirUsuario {
         void adminExcluirUsuario(String token, int id) throws Exception;
     }
@@ -92,6 +97,7 @@ public class ProcessamentoServidor {
         this.callbackAdminEditarFilme = null;
         this.callbackAdminEditarUsuario = null;
         this.callbackEditarProprioUsuario = null;
+        this.callbackAdminExcluirFilme = null;
         this.callbackAdminExcluirUsuario = null;
         this.callbackExcluirProprioUsuario = null;
     }
@@ -142,6 +148,10 @@ public class ProcessamentoServidor {
 
     public void setCallbackEditarProprioUsuario(CallbackEditarProprioUsuario callback) {
         this.callbackEditarProprioUsuario = callback;
+    }
+
+    public void setCallbackAdminExcluirFilme(CallbackAdminExcluirFilme callback) {
+        this.callbackAdminExcluirFilme = callback;
     }
 
     public void setCallbackAdminExcluirUsuario(CallbackAdminExcluirUsuario callback) {
@@ -354,8 +364,17 @@ public class ProcessamentoServidor {
                     }
                     break;
                 case "EXCLUIR_FILME":
-                    resposta.setErro(ProtocoloException.erroCodigo(400));
-                    protocoloRetorno = new ProtocoloRetorno(400);
+                    token = json.getString("token");
+                    id = json.getString("id");
+                    try {
+                        processarAdminExcluirFilme(token, id);
+                        protocoloRetorno = new ProtocoloRetorno(200);
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        protocoloRetorno = new ProtocoloRetorno(e);
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                    }
                     break;
                 case "EXCLUIR_REVIEW":
                     resposta.setErro(ProtocoloException.erroCodigo(400));
@@ -530,6 +549,19 @@ public class ProcessamentoServidor {
         if(!Validacao.ehValidoSenhaUsuario(newPassword))
             throw ProtocoloException.erroCodigo(405);
         callbackEditarProprioUsuario.editarProprioUsuario(token, newPassword);
+    }
+
+    protected void processarAdminExcluirFilme(String token, String id) throws Exception {
+        if(callbackAdminExcluirFilme == null)
+            throw new Exception("Callback de exclusão de filme por admin não foi definido.");
+        try {
+            int idInt = Integer.parseInt(id);
+            callbackAdminExcluirFilme.adminExcluirFilme(token, idInt);
+        } catch(NumberFormatException e) {
+            throw ProtocoloException.erroCodigo(405);
+        } catch(Exception e) {
+            throw e;
+        }
     }
 
     protected void processarAdminExcluirUsuario(String token, String id) throws Exception {

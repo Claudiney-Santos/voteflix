@@ -259,6 +259,26 @@ public class AppServidor extends SwingWorker<Void, Void> {
             }
         });
 
+        processamentoServidor.setCallbackAdminExcluirFilme((token, idFilme) -> {
+            try {
+                Claims claims = validarToken(token);
+                String funcao = (String) claims.get("funcao");
+                if(!funcao.equals("admin"))
+                    throw ProtocoloException.erroCodigo(403);
+                if(!DatabaseManager.isMovieIdRegistered(idFilme))
+                    throw ProtocoloException.erroCodigo(404);
+                DatabaseManager.removeMovie(idFilme);
+                SwingUtilities.invokeLater(() -> {
+                    adicionarAoLog("Filme com id " + idFilme + " excluído com sucesso pelo admin.");
+                });
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+
         processamentoServidor.setCallbackAdminExcluirUsuario((token, idUsuario) -> {
             try {
                 Claims claims = validarToken(token);
