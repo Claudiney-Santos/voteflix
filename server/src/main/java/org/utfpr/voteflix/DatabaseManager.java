@@ -334,24 +334,19 @@ public class DatabaseManager {
     }
 
     public static void updateUserPassword(String username, String newPassword) throws SQLException {
-        System.out.println("pointbreak 1");
         try(Connection connection = DatabaseManager.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(
                 "UPDATE users SET password = ? WHERE username = ?"
             )) {
-            System.out.println("pointbreak 2");
             preparedStatement.setString(1, newPassword);
             preparedStatement.setString(2, username);
-            System.out.println("pointbreak 3");
             int rowsAffected = preparedStatement.executeUpdate();
-            System.out.println("pointbreak 4");
             if (rowsAffected > 0) {
                 System.out.println("Senha do usuário atualizada com sucesso: " + username);
             } else {
                 System.out.println("Nenhum usuário encontrado com username: " + username);
                 throw new NoSuchElementException("Nenhum usuário encontrado com username: " + username);
             }
-            System.out.println("pointbreak 5");
         } catch(SQLException e) {
             e.printStackTrace();
             throw e;
@@ -359,23 +354,18 @@ public class DatabaseManager {
     }
 
     public static void updateUserPassword(Connection connection, String username, String newPassword) throws SQLException {
-        System.out.println("pointbreak 1");
         try(PreparedStatement preparedStatement = connection.prepareStatement(
                 "UPDATE users SET password = ? WHERE username = ?"
             )) {
-            System.out.println("pointbreak 2");
             preparedStatement.setString(1, newPassword);
             preparedStatement.setString(2, username);
-            System.out.println("pointbreak 3");
             int rowsAffected = preparedStatement.executeUpdate();
-            System.out.println("pointbreak 4");
             if (rowsAffected > 0) {
                 System.out.println("Senha do usuário atualizada com sucesso: " + username);
             } else {
                 System.out.println("Nenhum usuário encontrado com username: " + username);
                 throw new NoSuchElementException("Nenhum usuário encontrado com username: " + username);
             }
-            System.out.println("pointbreak 5");
         } catch(SQLException e) {
             e.printStackTrace();
             throw e;
