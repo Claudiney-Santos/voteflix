@@ -289,6 +289,9 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 if(!DatabaseManager.isUserIdRegistered(idUsuario))
                     throw ProtocoloException.erroCodigo(404);
                 DatabaseManager.removeUser(idUsuario);
+                String tokenUsuario = pegarToken(idUsuario);
+                if(tokenUsuario != null)
+                    usuariosConectados.remove(tokenUsuario);
                 SwingUtilities.invokeLater(() -> {
                     adicionarAoLog("Usuário com id " + idUsuario + " excluído com sucesso pelo admin.");
                 });
@@ -357,6 +360,22 @@ public class AppServidor extends SwingWorker<Void, Void> {
         return null;
     }
 
+    static public String pegarToken(int idUsuario) {
+        for(String token : usuariosConectados) {
+            try {
+                Claims claims = validarToken(token);
+                if(claims == null)
+                    continue;
+                int id_ = (int) claims.get("id");
+                if(idUsuario == id_)
+                    return token;
+            } catch (Exception e) {
+                usuariosConectados.remove(token);
+            }
+        }
+        return null;
+    }
+
     static public Claims validarToken(String token) throws ProtocoloException {
         try {
             Claims claims = JWTUtil.validateToken(token);
@@ -382,7 +401,7 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 Socket clientSocket = serverSocket.accept();
                 TCPServidor socket = new TCPServidor(clientSocket);
                 socket.setOnMessageReceived(message -> {
-                    RespostaProcessamento resposta = processamentoServidor.processarMensagem(message);;
+                    RespostaProcessamento resposta = processamentoServidor.processarMensagem(message);
                     SwingUtilities.invokeLater(new Runnable() {
                         public void run() {
                             adicionarAoLog("Recebeu: " + message);
