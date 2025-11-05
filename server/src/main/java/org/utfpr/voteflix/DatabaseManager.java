@@ -422,7 +422,7 @@ public class DatabaseManager {
     public static Movie getMovie(String title, int year, String director) throws SQLException {
         try(Connection connection = DatabaseManager.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(
-                "SELECT id, title, year, director, synopsis, rating, review_count  FROM users WHERE title = ? AND year = ? AND director = ?"
+                "SELECT id, title, year, director, synopsis, rating, review_count  FROM movies WHERE title = ? AND year = ? AND director = ?"
             )) {
             preparedStatement.setString(1, title);
             preparedStatement.setInt(2, year);

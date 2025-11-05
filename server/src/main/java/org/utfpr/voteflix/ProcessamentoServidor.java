@@ -205,7 +205,7 @@ public class ProcessamentoServidor {
                     String ano = filme.getString("ano");
                     String sinopse = filme.getString("sinopse");
                     ArrayList<String> generos = new ArrayList<>();
-                    JSONArray generosArray = filme.getJSONArray("generos");
+                    JSONArray generosArray = filme.getJSONArray("genero");
                     for(int i = 0; i < generosArray.length(); i++) {
                         generos.add(generosArray.getString(i));
                     }
@@ -254,7 +254,7 @@ public class ProcessamentoServidor {
                             for(Genre genero : filmeObj.getGenres()) {
                                 generosJson.put(genero.getDisplayName());
                             }
-                            filmeJson.put("generos", generosJson);
+                            filmeJson.put("genero", generosJson);
                             filmeJson.put("nota", Double.toString(filmeObj.getAverageRating()));
                             filmeJson.put("qnt_avaliacoes", filmeObj.getVoteCount());
                             filmesArray.put(filmeJson);
@@ -317,7 +317,7 @@ public class ProcessamentoServidor {
                     ano = filmeJson.getString("ano");
                     sinopse = filmeJson.getString("sinopse");
                     generos = new ArrayList<>();
-                    generosArray = filmeJson.getJSONArray("generos");
+                    generosArray = filmeJson.getJSONArray("genero");
                     for(int i = 0; i < generosArray.length(); i++) {
                         generos.add(generosArray.getString(i));
                     }
