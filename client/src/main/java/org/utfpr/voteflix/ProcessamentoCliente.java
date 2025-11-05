@@ -1,6 +1,7 @@
 package org.utfpr.voteflix;
 
 import org.json.*;
+import java.util.ArrayList;
 
 public class ProcessamentoCliente {
     protected OnLoginCallback loginCallback;
@@ -9,6 +10,9 @@ public class ProcessamentoCliente {
     protected OnPegarDadosContaCallback pegarDadosContaCallback;
     protected OnEditarSenhaCallback editarSenhaCallback;
     protected OnExcluirContaCallback excluirContaCallback;
+    protected OnListarUsuariosCallback listarUsuariosCallback;
+    protected OnAdminEditarSenhaCallback adminEditarSenhaCallback;
+    protected OnAdminExcluirUsuarioCallback adminExcluirUsuarioCallback;
 
     public interface OnLoginCallback {
         void onSuccess(String mensagem, String token);
@@ -40,6 +44,21 @@ public class ProcessamentoCliente {
         void onError(String status, Exception e);
     }
 
+    public interface OnListarUsuariosCallback {
+        void onSuccess(String mensagem, ArrayList<User> usuarios);
+        void onError(String status, Exception e);
+    }
+
+    public interface OnAdminEditarSenhaCallback {
+        void onSuccess(String mensagem);
+        void onError(String status, Exception e);
+    }
+
+    public interface OnAdminExcluirUsuarioCallback {
+        void onSuccess(String mensagem);
+        void onError(String status, Exception e);
+    }
+
     public ProcessamentoCliente() {
         this.loginCallback = null;
         this.criarContaCallback = null;
@@ -67,6 +86,18 @@ public class ProcessamentoCliente {
 
     public void setOnExcluirContaCallback(OnExcluirContaCallback callback) {
         this.excluirContaCallback = callback;
+    }
+
+    public void setOnListarUsuariosCallback(OnListarUsuariosCallback callback) {
+        this.listarUsuariosCallback = callback;
+    }
+
+    public void setOnAdminEditarSenhaCallback(OnAdminEditarSenhaCallback callback) {
+        this.adminEditarSenhaCallback = callback;
+    }
+
+    public void setOnAdminExcluirUsuarioCallback(OnAdminExcluirUsuarioCallback callback) {
+        this.adminExcluirUsuarioCallback = callback;
     }
 
     public void processar(String mensagem, String resposta) throws JSONException {
@@ -151,6 +182,40 @@ public class ProcessamentoCliente {
                     criarContaCallback.onError(status, e);
                 }
                 break;
+            case "LISTAR_USUARIOS":
+                try {
+                    switch(status) {
+                        case "200":
+                            try {
+                                JSONArray usuariosArray = respostaJson.getJSONArray("usuarios");
+                                ArrayList<User> usuarios = new ArrayList<User>();
+                                for(int i = 0; i < usuariosArray.length(); i++) {
+                                    JSONObject usuarioJson = usuariosArray.getJSONObject(i);
+                                    String nome = usuarioJson.getString("nome");
+                                    int id = Integer.parseInt(usuarioJson.getString("id"));
+                                    String funcao = nome.equals("admin") ? "admin" : "user";
+                                    usuarios.add(new User(id, nome, funcao));
+                                }
+                                listarUsuariosCallback.onSuccess(statusMensagem, usuarios);
+                            } catch(Exception e) {
+                                status = statusRespostaInvalida;
+                                throw new Exception("Erro ao processar dados dos usuários: " + e.getMessage());
+                            }
+                            break;
+                        case "400":
+                        case "401":
+                        case "403":
+                        case "422":
+                        case "500":
+                            throw new Exception(statusMensagem);
+                        default:
+                            status = statusDesconhecido;
+                            throw erroStatusDesconhecido;
+                    }
+                } catch(Exception e) {
+                    listarUsuariosCallback.onError(status, e);
+                }
+                break;
             case "LISTAR_PROPRIO_USUARIO":
                 try {
                     switch(status) {
@@ -178,6 +243,28 @@ public class ProcessamentoCliente {
                     pegarDadosContaCallback.onError(status, e);
                 }
                 break;
+            case "ADMIN_EDITAR_USUARIO":
+                try {
+                    switch(status) {
+                        case "200":
+                            adminEditarSenhaCallback.onSuccess(statusMensagem);
+                            break;
+                        case "400":
+                        case "401":
+                        case "403":
+                        case "404":
+                        case "405":
+                        case "422":
+                        case "500":
+                            throw new Exception(statusMensagem);
+                        default:
+                            status = statusDesconhecido;
+                            throw erroStatusDesconhecido;
+                    }
+                } catch(Exception e) {
+                    adminEditarSenhaCallback.onError(status, e);
+                }
+                break;
             case "EDITAR_PROPRIO_USUARIO":
                 try {
                     switch(status) {
@@ -198,6 +285,27 @@ public class ProcessamentoCliente {
                     }
                 } catch(Exception e) {
                     editarSenhaCallback.onError(status, e);
+                }
+                break;
+            case "ADMIN_EXCLUIR_USUARIO":
+                try {
+                    switch(status) {
+                        case "200":
+                            adminExcluirUsuarioCallback.onSuccess(statusMensagem);
+                            break;
+                        case "400":
+                        case "401":
+                        case "403":
+                        case "404":
+                        case "422":
+                        case "500":
+                            throw new Exception(statusMensagem);
+                        default:
+                            status = statusDesconhecido;
+                            throw erroStatusDesconhecido;
+                    }
+                } catch(Exception e) {
+                    adminExcluirUsuarioCallback.onError(status, e);
                 }
                 break;
             case "EXCLUIR_PROPRIO_USUARIO":
@@ -294,6 +402,34 @@ public class ProcessamentoCliente {
         JSONObject respostaJson = new JSONObject();
         respostaJson.put("operacao", "EXCLUIR_PROPRIO_USUARIO");
         respostaJson.put("token", token);
+        return new RespostaProcessamento(respostaJson.toString());
+    }
+
+    public RespostaProcessamento listarUsuarios(String token) {
+        JSONObject respostaJson = new JSONObject();
+        respostaJson.put("operacao", "LISTAR_USUARIOS");
+        respostaJson.put("token", token);
+        return new RespostaProcessamento(respostaJson.toString());
+    }
+
+    public RespostaProcessamento adminEditarSenha(String token, int id, String novaSenha) {
+        if(!Validacao.ehValidoSenhaUsuario(novaSenha))
+            return new RespostaProcessamento(new Exception("Senha de usuário inválida (deve ter entre 3 e 20 caracteres e somente pode conter letras e números)."));
+        JSONObject respostaJson = new JSONObject();
+        JSONObject usuarioJson = new JSONObject();
+        usuarioJson.put("senha", novaSenha);
+        respostaJson.put("operacao", "ADMIN_EDITAR_USUARIO");
+        respostaJson.put("usuario", usuarioJson);
+        respostaJson.put("token", token);
+        respostaJson.put("id", Integer.toString(id));
+        return new RespostaProcessamento(respostaJson.toString());
+    }
+
+    public RespostaProcessamento adminExcluirUsuario(String token, int id) {
+        JSONObject respostaJson = new JSONObject();
+        respostaJson.put("operacao", "ADMIN_EXCLUIR_USUARIO");
+        respostaJson.put("token", token);
+        respostaJson.put("id", Integer.toString(id));
         return new RespostaProcessamento(respostaJson.toString());
     }
 }

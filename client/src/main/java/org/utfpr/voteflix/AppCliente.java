@@ -198,6 +198,87 @@ public class AppCliente {
             }
         });
 
+        processamentoCliente.setOnListarUsuariosCallback(new ProcessamentoCliente.OnListarUsuariosCallback() {
+            @Override
+            public void onSuccess(String mensagem, ArrayList<User> usuarios) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.mostrarMensagem("Lista de usuários obtida com sucesso.\nMensagem recebida:\n" + mensagem);
+                    guiCliente.telaUsuarios(usuarios);
+                });
+            }
+
+            @Override
+            public void onError(String status, Exception e) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro(e.getMessage());
+                    switch(status) {
+                        case "401":
+                            tokenAcesso = null;
+                            fecharConexoes();
+                            guiCliente.telaInicial();
+                            break;
+                        default:
+                            guiCliente.telaPrincipal();
+                            break;
+                    }
+                });
+            }
+        });
+
+        processamentoCliente.setOnAdminEditarSenhaCallback(new ProcessamentoCliente.OnAdminEditarSenhaCallback() {
+            @Override
+            public void onSuccess(String mensagem) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.mostrarMensagem("Senha do usuário alterada com sucesso.\nMensagem recebida:\n" + mensagem);
+                    guiCliente.irParaTelaUsuarios();
+                });
+            }
+
+            @Override
+            public void onError(String status, Exception e) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro(e.getMessage());
+                    switch(status) {
+                        case "401":
+                            tokenAcesso = null;
+                            fecharConexoes();
+                            guiCliente.telaInicial();
+                            break;
+                        default:
+                            guiCliente.irParaTelaUsuarios();
+                            break;
+                    }
+                });
+            }
+        });
+
+        processamentoCliente.setOnAdminExcluirUsuarioCallback(new ProcessamentoCliente.OnAdminExcluirUsuarioCallback() {
+            @Override
+            public void onSuccess(String mensagem) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.mostrarMensagem("Usuário excluído com sucesso.\nMensagem recebida:\n" + mensagem);
+                    guiCliente.irParaTelaUsuarios();
+                });
+            }
+
+            @Override
+            public void onError(String status, Exception e) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro(e.getMessage());
+                    switch(status) {
+                        case "401":
+                            tokenAcesso = null;
+                            fecharConexoes();
+                            guiCliente.telaInicial();
+                            break;
+                        default:
+                            guiCliente.irParaTelaUsuarios();
+                            break;
+                    }
+                });
+            }
+        });
+
         guiCliente = new GUICliente(() -> {
             desconectarDoServidor();
         });
@@ -317,6 +398,60 @@ public class AppCliente {
             if(resposta.getErro() != null) {
                 SwingUtilities.invokeLater(() ->
                     guiCliente.reportarErro("Erro ao processar excluir conta: " + resposta.getErro().getMessage())
+                );
+                return;
+            }
+            enviarMensagem(resposta.getResposta());
+        });
+
+        guiCliente.setListarUsuariosCallback(() -> {
+            if(tokenAcesso == null) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Você não está logado.");
+                    guiCliente.telaLogin();
+                });
+                return;
+            }
+            RespostaProcessamento resposta = processamentoCliente.listarUsuarios(tokenAcesso);
+            if(resposta.getErro() != null) {
+                SwingUtilities.invokeLater(() ->
+                    guiCliente.reportarErro("Erro ao processar listar usuários: " + resposta.getErro().getMessage())
+                );
+                return;
+            }
+            enviarMensagem(resposta.getResposta());
+        });
+
+        guiCliente.setMudarSenhaUsuarioCallback((int id, String novaSenha) -> {
+            if(tokenAcesso == null) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Você não está logado.");
+                    guiCliente.telaLogin();
+                });
+                return;
+            }
+            RespostaProcessamento resposta = processamentoCliente.adminEditarSenha(tokenAcesso, id, novaSenha);
+            if(resposta.getErro() != null) {
+                SwingUtilities.invokeLater(() ->
+                    guiCliente.reportarErro("Erro ao processar mudar senha do usuário: " + resposta.getErro().getMessage())
+                );
+                return;
+            }
+            enviarMensagem(resposta.getResposta());
+        });
+
+        guiCliente.setExcluirUsuarioCallback((int id) -> {
+            if(tokenAcesso == null) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Você não está logado.");
+                    guiCliente.telaLogin();
+                });
+                return;
+            }
+            RespostaProcessamento resposta = processamentoCliente.adminExcluirUsuario(tokenAcesso, id);
+            if(resposta.getErro() != null) {
+                SwingUtilities.invokeLater(() ->
+                    guiCliente.reportarErro("Erro ao processar excluir usuário: " + resposta.getErro().getMessage())
                 );
                 return;
             }

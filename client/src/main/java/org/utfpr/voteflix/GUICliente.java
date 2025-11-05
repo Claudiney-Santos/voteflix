@@ -17,6 +17,10 @@ public class GUICliente extends JFrame {
     protected EditarSenhaCallback callbackEditarSenha;
     protected ExcluirContaCallback callbackExcluirConta;
 
+    protected ListarUsuariosCallback listarUsuariosCallback;
+    protected MudarSenhaUsuarioCallback mudarSenhaUsuarioCallback;
+    protected ExcluirUsuarioCallback excluirUsuarioCallback;
+
     protected JButton botaoLogout;
     protected JButton botaoDesconectar;
     protected JButton botaoVoltarTelaPrincipal;
@@ -61,6 +65,18 @@ public class GUICliente extends JFrame {
 
     public interface ExcluirContaCallback {
         void excluirConta();
+    }
+
+    public interface ListarUsuariosCallback {
+        void listarUsuarios();
+    }
+
+    public interface MudarSenhaUsuarioCallback {
+        void mudarSenhaUsuario(int userId, String novaSenha);
+    }
+
+    public interface ExcluirUsuarioCallback {
+        void excluirUsuario(int userId);
     }
 
     GUICliente() {
@@ -172,6 +188,18 @@ public class GUICliente extends JFrame {
 
     public void setCallbackExcluirConta(ExcluirContaCallback callback) {
         this.callbackExcluirConta = callback;
+    }
+
+    public void setListarUsuariosCallback(ListarUsuariosCallback callback) {
+        this.listarUsuariosCallback = callback;
+    }
+
+    public void setMudarSenhaUsuarioCallback(MudarSenhaUsuarioCallback callback) {
+        this.mudarSenhaUsuarioCallback = callback;
+    }
+
+    public void setExcluirUsuarioCallback(ExcluirUsuarioCallback callback) {
+        this.excluirUsuarioCallback = callback;
     }
 
     public void telaConectarServidor() {
@@ -338,9 +366,23 @@ public class GUICliente extends JFrame {
             callbackPegarDadosConta.pegarDadosConta();
         });
 
+        JButton botaoFilmes = new JButton("Filmes");
+        botaoFilmes.addActionListener(e -> {
+            telaFilmes();
+        });
+
+        JButton botaoUsuarios = new JButton("Usuários");
+        botaoUsuarios.addActionListener(e -> {
+            irParaTelaUsuarios();
+        });
+
         painelPrincipal.add(botaoTelaLogs);
         painelPrincipal.add(botaoLogout);
         painelPrincipal.add(botaoConta);
+        painelPrincipal.add(botaoFilmes);
+
+        if(isAdmin)
+            painelPrincipal.add(botaoUsuarios);
 
         this.setContentPane(painelPrincipal);
         this.repaint();
@@ -388,6 +430,92 @@ public class GUICliente extends JFrame {
         this.setContentPane(painelConta);
         this.repaint();
         this.revalidate();
+    }
+
+    void irParaTelaUsuarios() {
+        if(listarUsuariosCallback == null) {
+            reportarErro("Callback de listar usuários não está definido.");
+            return;
+        }
+        listarUsuariosCallback.listarUsuarios();
+    }
+
+    void telaUsuarios(ArrayList<User> usuarios) {
+        JPanel painelUsuarios = new JPanel();
+
+        if(!isAdmin) {
+            reportarErro("Acesso negado. Apenas administradores podem acessar a tela de usuários.");
+            return;
+        }
+
+        JButton botaoMudarSenhaUsuario = new JButton("Mudar Senha");
+        botaoMudarSenhaUsuario.setEnabled(false);
+
+        JButton botaoExcluirUsuario = new JButton("Excluir Usuário");
+        botaoExcluirUsuario.setEnabled(false);
+
+        ButtonGroup grupoUsuarios = new ButtonGroup();
+
+        painelUsuarios.add(botaoVoltarTelaPrincipal);
+        painelUsuarios.add(botaoMudarSenhaUsuario);
+        painelUsuarios.add(botaoExcluirUsuario);
+
+        ActionListener listenerSelecaoUsuario = e -> {
+            User usuario = usuarios.get(Integer.parseInt(e.getActionCommand()));
+            if(usuario.funcao.equals("admin")) {
+                botaoMudarSenhaUsuario.setEnabled(true);
+                botaoExcluirUsuario.setEnabled(false);
+            } else {
+                botaoMudarSenhaUsuario.setEnabled(true);
+                botaoExcluirUsuario.setEnabled(true);
+            }
+        };
+
+        for(int i = 0; i < usuarios.size(); i++) {
+            User usuario = usuarios.get(i);
+            JRadioButton botaoUsuario = new JRadioButton("ID: " + usuario.getId() + " | Usuário: " + usuario.getUsername() + " | Função: " + usuario.getFuncao());
+            botaoUsuario.setActionCommand(String.valueOf(i));
+            botaoUsuario.addActionListener(listenerSelecaoUsuario);
+            grupoUsuarios.add(botaoUsuario);
+            painelUsuarios.add(botaoUsuario);
+        }
+
+        botaoMudarSenhaUsuario.addActionListener(e -> {
+            ButtonModel usuarioSelecionadoBtn = grupoUsuarios.getSelection();
+            User usuarioSelecionado = usuarios.get(Integer.parseInt(usuarioSelecionadoBtn.getActionCommand()));
+
+            String novaSenha = JOptionPane.showInputDialog(this, "Digite a nova senha para o usuário " + usuarioSelecionado.getUsername() + ":", "Mudar Senha do Usuário", JOptionPane.PLAIN_MESSAGE);  
+
+            if(!Validacao.ehValidoSenhaUsuario(novaSenha)) {
+                reportarErro("Senha deve ter entre 3 e 20 caracteres e deve conter somente letras e números.");
+                return;
+            }
+
+            mudarSenhaUsuarioCallback.mudarSenhaUsuario(usuarioSelecionado.getId(), novaSenha);
+        });
+
+        botaoExcluirUsuario.addActionListener(e -> {
+            ButtonModel usuarioSelecionadoBtn = grupoUsuarios.getSelection();
+            User usuarioSelecionado = usuarios.get(Integer.parseInt(usuarioSelecionadoBtn.getActionCommand()));
+
+            int option = JOptionPane.showConfirmDialog(
+                this,
+                "Tem certeza de que deseja excluir o usuário " + usuarioSelecionado.getUsername() + "? Esta ação é irreversível.",
+                "Confirmação",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+            if (option == JOptionPane.YES_OPTION) {
+                excluirUsuarioCallback.excluirUsuario(usuarioSelecionado.getId());
+            }
+        });
+
+        this.setContentPane(painelUsuarios);
+        this.repaint();
+        this.revalidate();
+    }
+
+    void telaFilmes() {
+        mostrarMensagem("Tela de filmes ainda não implementada.");
     }
 
     void telaLogs(ArrayList<String> logs, boolean estaLogado) {
