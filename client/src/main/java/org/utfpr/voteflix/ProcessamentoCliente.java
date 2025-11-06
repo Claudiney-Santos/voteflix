@@ -7,16 +7,16 @@ public class ProcessamentoCliente {
     protected OnLoginCallback loginCallback;
     protected OnLogoutCallback logoutCallback;
     protected OnCriarFilmeCallback criarFilmeCallback;
-    protected OnCriarContaCallback criarContaCallback;
+    protected OnCriarUsuarioCallback criarUsuarioCallback;
     protected OnListarFilmesCallback listarFilmesCallback;
     protected OnListarUsuariosCallback listarUsuariosCallback;
-    protected OnPegarDadosContaCallback pegarDadosContaCallback;
-    protected OnAdminEditarFilmeCallback adminEditarFilmeCallback;
-    protected OnAdminEditarSenhaCallback adminEditarSenhaCallback;
-    protected OnEditarSenhaCallback editarSenhaCallback;
-    protected OnAdminExcluirFilmeCallback adminExcluirFilmeCallback;
+    protected OnListarProprioUsuarioCallback listarProprioUsuarioCallback;
+    protected OnEditarFilmeCallback editarFilmeCallback;
+    protected OnAdminEditarUsuarioCallback adminEditarUsuarioCallback;
+    protected OnEditarProprioUsuarioCallback editarProprioUsuarioCallback;
+    protected OnExcluirFilmeCallback excluirFilmeCallback;
     protected OnAdminExcluirUsuarioCallback adminExcluirUsuarioCallback;
-    protected OnExcluirContaCallback excluirContaCallback;
+    protected OnExcluirProprioUsuarioCallback excluirProprioUsuarioCallback;
 
     public interface OnLoginCallback {
         void onSuccess(String mensagem, String token);
@@ -33,7 +33,7 @@ public class ProcessamentoCliente {
         void onError(String status, Exception e);
     }
 
-    public interface OnCriarContaCallback {
+    public interface OnCriarUsuarioCallback {
         void onSuccess(String mensagem);
         void onError(String status, Exception e);
     }
@@ -48,27 +48,27 @@ public class ProcessamentoCliente {
         void onError(String status, Exception e);
     }
 
-    public interface OnPegarDadosContaCallback {
+    public interface OnListarProprioUsuarioCallback {
         void onSuccess(String mensagem, String usuario);
         void onError(String status, Exception e);
     }
 
-    public interface OnAdminEditarFilmeCallback {
+    public interface OnEditarFilmeCallback {
         void onSuccess(String mensagem);
         void onError(String status, Exception e);
     }
 
-    public interface OnAdminEditarSenhaCallback {
+    public interface OnAdminEditarUsuarioCallback {
         void onSuccess(String mensagem);
         void onError(String status, Exception e);
     }
 
-    public interface OnEditarSenhaCallback {
+    public interface OnEditarProprioUsuarioCallback {
         void onSuccess(String mensagem);
         void onError(String status, Exception e);
     }
 
-    public interface OnAdminExcluirFilmeCallback {
+    public interface OnExcluirFilmeCallback {
         void onSuccess(String mensagem);
         void onError(String status, Exception e);
     }
@@ -78,14 +78,14 @@ public class ProcessamentoCliente {
         void onError(String status, Exception e);
     }
 
-    public interface OnExcluirContaCallback {
+    public interface OnExcluirProprioUsuarioCallback {
         void onSuccess(String mensagem);
         void onError(String status, Exception e);
     }
 
     public ProcessamentoCliente() {
         this.loginCallback = null;
-        this.criarContaCallback = null;
+        this.criarUsuarioCallback = null;
     }
 
     public void setOnLoginCallback(OnLoginCallback callback) {
@@ -100,8 +100,8 @@ public class ProcessamentoCliente {
         this.criarFilmeCallback = callback;
     }
 
-    public void setOnCriarContaCallback(OnCriarContaCallback callback) {
-        this.criarContaCallback = callback;
+    public void setOnCriarUsuarioCallback(OnCriarUsuarioCallback callback) {
+        this.criarUsuarioCallback = callback;
     }
 
     public void setOnListarFilmesCallback(OnListarFilmesCallback callback) {
@@ -112,28 +112,28 @@ public class ProcessamentoCliente {
         this.listarUsuariosCallback = callback;
     }
 
-    public void setOnPegarDadosContaCallback(OnPegarDadosContaCallback callback) {
-        this.pegarDadosContaCallback = callback;
+    public void setOnListarProprioUsuarioCallback(OnListarProprioUsuarioCallback callback) {
+        this.listarProprioUsuarioCallback = callback;
     }
 
-    public void setOnAdminEditarFilmeCallback(OnAdminEditarFilmeCallback callback) {
-        this.adminEditarFilmeCallback = callback;
+    public void setOnEditarFilmeCallback(OnEditarFilmeCallback callback) {
+        this.editarFilmeCallback = callback;
     }
 
-    public void setOnAdminEditarSenhaCallback(OnAdminEditarSenhaCallback callback) {
-        this.adminEditarSenhaCallback = callback;
+    public void setOnAdminEditarUsuarioCallback(OnAdminEditarUsuarioCallback callback) {
+        this.adminEditarUsuarioCallback = callback;
     }
 
-    public void setOnEditarSenhaCallback(OnEditarSenhaCallback callback) {
-        this.editarSenhaCallback = callback;
+    public void setOnEditarProprioUsuarioCallback(OnEditarProprioUsuarioCallback callback) {
+        this.editarProprioUsuarioCallback = callback;
     }
 
-    public void setOnAdminExcluirFilmeCallback(OnAdminExcluirFilmeCallback callback) {
-        this.adminExcluirFilmeCallback = callback;
+    public void setOnExcluirFilmeCallback(OnExcluirFilmeCallback callback) {
+        this.excluirFilmeCallback = callback;
     }
 
-    public void setOnExcluirContaCallback(OnExcluirContaCallback callback) {
-        this.excluirContaCallback = callback;
+    public void setOnExcluirProprioUsuarioCallback(OnExcluirProprioUsuarioCallback callback) {
+        this.excluirProprioUsuarioCallback = callback;
     }
 
     public void setOnAdminExcluirUsuarioCallback(OnAdminExcluirUsuarioCallback callback) {
@@ -227,7 +227,7 @@ public class ProcessamentoCliente {
                 try {
                     switch(status) {
                         case "201":
-                            criarContaCallback.onSuccess(statusMensagem);
+                            criarUsuarioCallback.onSuccess(statusMensagem);
                             break;
                         case "400":
                         case "401":
@@ -241,7 +241,7 @@ public class ProcessamentoCliente {
                             throw erroStatusDesconhecido;
                     }
                 } catch(Exception e) {
-                    criarContaCallback.onError(status, e);
+                    criarUsuarioCallback.onError(status, e);
                 }
                 break;
             case "LISTAR_FILMES":
@@ -328,7 +328,7 @@ public class ProcessamentoCliente {
                         case "200":
                             try {
                                 String usuario = respostaJson.getString("usuario");
-                                pegarDadosContaCallback.onSuccess(statusMensagem, usuario);
+                                listarProprioUsuarioCallback.onSuccess(statusMensagem, usuario);
                             } catch(JSONException e) {
                                 status = statusRespostaInvalida;
                                 throw new Exception("Resposta do servidor inválida: dados do usuário não encontrados.");
@@ -346,14 +346,14 @@ public class ProcessamentoCliente {
                             throw erroStatusDesconhecido;
                     }
                 } catch(Exception e) {
-                    pegarDadosContaCallback.onError(status, e);
+                    listarProprioUsuarioCallback.onError(status, e);
                 }
                 break;
             case "EDITAR_FILME":
                 try {
                     switch(status) {
                         case "200":
-                            adminEditarSenhaCallback.onSuccess(statusMensagem);
+                            adminEditarUsuarioCallback.onSuccess(statusMensagem);
                             break;
                         case "400":
                         case "401":
@@ -369,14 +369,14 @@ public class ProcessamentoCliente {
                             throw erroStatusDesconhecido;
                     }
                 } catch(Exception e) {
-                    adminEditarSenhaCallback.onError(status, e);
+                    adminEditarUsuarioCallback.onError(status, e);
                 }
                 break;
             case "ADMIN_EDITAR_USUARIO":
                 try {
                     switch(status) {
                         case "200":
-                            adminEditarSenhaCallback.onSuccess(statusMensagem);
+                            adminEditarUsuarioCallback.onSuccess(statusMensagem);
                             break;
                         case "400":
                         case "401":
@@ -391,14 +391,14 @@ public class ProcessamentoCliente {
                             throw erroStatusDesconhecido;
                     }
                 } catch(Exception e) {
-                    adminEditarSenhaCallback.onError(status, e);
+                    adminEditarUsuarioCallback.onError(status, e);
                 }
                 break;
             case "EDITAR_PROPRIO_USUARIO":
                 try {
                     switch(status) {
                         case "200":
-                            editarSenhaCallback.onSuccess(statusMensagem);
+                            editarProprioUsuarioCallback.onSuccess(statusMensagem);
                             break;
                         case "400":
                         case "401":
@@ -413,14 +413,14 @@ public class ProcessamentoCliente {
                             throw erroStatusDesconhecido;
                     }
                 } catch(Exception e) {
-                    editarSenhaCallback.onError(status, e);
+                    editarProprioUsuarioCallback.onError(status, e);
                 }
                 break;
             case "EXCLUIR_FILME":
                 try {
                     switch(status) {
                         case "200":
-                            adminExcluirFilmeCallback.onSuccess(statusMensagem);
+                            excluirFilmeCallback.onSuccess(statusMensagem);
                             break;
                         case "400":
                         case "401":
@@ -434,7 +434,7 @@ public class ProcessamentoCliente {
                             throw erroStatusDesconhecido;
                     }
                 } catch(Exception e) {
-                    adminExcluirFilmeCallback.onError(status, e);
+                    excluirFilmeCallback.onError(status, e);
                 }
                 break;
             case "ADMIN_EXCLUIR_USUARIO":
@@ -462,7 +462,7 @@ public class ProcessamentoCliente {
                 try {
                     switch(status) {
                         case "200":
-                            excluirContaCallback.onSuccess(statusMensagem);
+                            excluirProprioUsuarioCallback.onSuccess(statusMensagem);
                             break;
                         case "400":
                         case "401":
@@ -476,7 +476,7 @@ public class ProcessamentoCliente {
                             throw erroStatusDesconhecido;
                     }
                 } catch(Exception e) {
-                    excluirContaCallback.onError(status, e);
+                    excluirProprioUsuarioCallback.onError(status, e);
                 }
                 break;
             default:
@@ -532,7 +532,7 @@ public class ProcessamentoCliente {
         return new RespostaProcessamento(respostaJson.toString());
     }
 
-    public RespostaProcessamento criarConta(String usuario, String senha) {
+    public RespostaProcessamento criarUsuario(String usuario, String senha) {
         if(!Validacao.ehValidoNomeUsuario(usuario))
             return new RespostaProcessamento(new Exception("Nome de usuário inválido (deve ter entre 3 e 20 caracteres e somente pode conter letras e números)."));
         else if(!Validacao.ehValidoSenhaUsuario(senha))
@@ -560,14 +560,14 @@ public class ProcessamentoCliente {
         return new RespostaProcessamento(respostaJson.toString());
     }
 
-    public RespostaProcessamento pegarDadosConta(String token) {
+    public RespostaProcessamento listarProprioUsuario(String token) {
         JSONObject respostaJson = new JSONObject();
         respostaJson.put("operacao", "LISTAR_PROPRIO_USUARIO");
         respostaJson.put("token", token);
         return new RespostaProcessamento(respostaJson.toString());
     }
 
-    public RespostaProcessamento adminEditarFilme(String token, int id, String titulo, String diretor, int ano, ArrayList<Genre> generos, String sinopse) {
+    public RespostaProcessamento editarFilme(String token, int id, String titulo, String diretor, int ano, ArrayList<Genre> generos, String sinopse) {
         JSONObject respostaJson = new JSONObject();
         JSONObject filmeJson = new JSONObject();
         filmeJson.put("id", Integer.toString(id));
@@ -585,7 +585,7 @@ public class ProcessamentoCliente {
         return new RespostaProcessamento(respostaJson.toString());
     }
 
-    public RespostaProcessamento adminEditarSenha(String token, int id, String novaSenha) {
+    public RespostaProcessamento adminEditarUsuario(String token, int id, String novaSenha) {
         if(!Validacao.ehValidoSenhaUsuario(novaSenha))
             return new RespostaProcessamento(new Exception("Senha de usuário inválida (deve ter entre 3 e 20 caracteres e somente pode conter letras e números)."));
         JSONObject respostaJson = new JSONObject();
@@ -598,7 +598,7 @@ public class ProcessamentoCliente {
         return new RespostaProcessamento(respostaJson.toString());
     }
 
-    public RespostaProcessamento editarSenhar(String token, String novaSenha) {
+    public RespostaProcessamento editarProprioUsuario(String token, String novaSenha) {
         if(!Validacao.ehValidoSenhaUsuario(novaSenha))
             return new RespostaProcessamento(new Exception("Senha de usuário inválida (deve ter entre 3 e 20 caracteres e somente pode conter letras e números)."));
         JSONObject respostaJson = new JSONObject();
@@ -610,7 +610,7 @@ public class ProcessamentoCliente {
         return new RespostaProcessamento(respostaJson.toString());
     }
 
-    public RespostaProcessamento adminExcluirFilme(String token, int id) {
+    public RespostaProcessamento excluirFilme(String token, int id) {
         JSONObject respostaJson = new JSONObject();
         respostaJson.put("operacao", "EXCLUIR_FILME");
         respostaJson.put("token", token);
@@ -626,7 +626,7 @@ public class ProcessamentoCliente {
         return new RespostaProcessamento(respostaJson.toString());
     }
 
-    public RespostaProcessamento excluirConta(String token) {
+    public RespostaProcessamento excluirProprioUsuario(String token) {
         JSONObject respostaJson = new JSONObject();
         respostaJson.put("operacao", "EXCLUIR_PROPRIO_USUARIO");
         respostaJson.put("token", token);

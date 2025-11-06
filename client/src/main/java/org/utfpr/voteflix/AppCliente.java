@@ -91,7 +91,7 @@ public class AppCliente {
                 });
             }
         });
-        processamentoCliente.setOnCriarContaCallback(new ProcessamentoCliente.OnCriarContaCallback() {
+        processamentoCliente.setOnCriarUsuarioCallback(new ProcessamentoCliente.OnCriarUsuarioCallback() {
             @Override
             public void onSuccess(String mensagem) {
                 SwingUtilities.invokeLater(() -> {
@@ -118,7 +118,7 @@ public class AppCliente {
             }
         });
 
-        processamentoCliente.setOnPegarDadosContaCallback(new ProcessamentoCliente.OnPegarDadosContaCallback() {
+        processamentoCliente.setOnListarProprioUsuarioCallback(new ProcessamentoCliente.OnListarProprioUsuarioCallback() {
             @Override
             public void onSuccess(String mensagem, String usuario) {
                 SwingUtilities.invokeLater(() -> {
@@ -144,7 +144,7 @@ public class AppCliente {
             }
         });
 
-        processamentoCliente.setOnEditarSenhaCallback(new ProcessamentoCliente.OnEditarSenhaCallback() {
+        processamentoCliente.setOnEditarProprioUsuarioCallback(new ProcessamentoCliente.OnEditarProprioUsuarioCallback() {
             @Override
             public void onSuccess(String mensagem) {
                 SwingUtilities.invokeLater(() -> {
@@ -170,7 +170,7 @@ public class AppCliente {
             }
         });
 
-        processamentoCliente.setOnExcluirContaCallback(new ProcessamentoCliente.OnExcluirContaCallback() {
+        processamentoCliente.setOnExcluirProprioUsuarioCallback(new ProcessamentoCliente.OnExcluirProprioUsuarioCallback() {
             @Override
             public void onSuccess(String mensagem) {
                 tokenAcesso = null;
@@ -252,7 +252,7 @@ public class AppCliente {
             }
         });
 
-        processamentoCliente.setOnAdminEditarSenhaCallback(new ProcessamentoCliente.OnAdminEditarSenhaCallback() {
+        processamentoCliente.setOnAdminEditarUsuarioCallback(new ProcessamentoCliente.OnAdminEditarUsuarioCallback() {
             @Override
             public void onSuccess(String mensagem) {
                 SwingUtilities.invokeLater(() -> {
@@ -330,7 +330,25 @@ public class AppCliente {
             guiCliente.telaConectarServidor();
         });
 
-        guiCliente.setCallbackLogout(() -> {
+        guiCliente.setCallbackLogs(() -> {
+            return logs;
+        });
+
+
+        guiCliente.setSendLoginCallback((usuario, senha) -> {
+            RespostaProcessamento resposta = processamentoCliente.logar(usuario, senha);
+            if(resposta.getErro() != null) {
+                SwingUtilities.invokeLater(() ->
+                    guiCliente.reportarErro("Erro ao processar login: " + resposta.getErro().getMessage())
+                );
+                return;
+            }
+            ehAdmin = usuario.equals("admin");
+            guiCliente.setIsAdmin(ehAdmin);
+            enviarMensagem(resposta.getResposta());
+        });
+
+        guiCliente.setSendLogoutCallback(() -> {
             if(tokenAcesso == null) {
                 SwingUtilities.invokeLater(() -> {
                     guiCliente.reportarErro("Você não está logado.");
@@ -348,21 +366,8 @@ public class AppCliente {
             }
         });
 
-        guiCliente.setCallbackLogin((usuario, senha) -> {
-            RespostaProcessamento resposta = processamentoCliente.logar(usuario, senha);
-            if(resposta.getErro() != null) {
-                SwingUtilities.invokeLater(() ->
-                    guiCliente.reportarErro("Erro ao processar login: " + resposta.getErro().getMessage())
-                );
-                return;
-            }
-            ehAdmin = usuario.equals("admin");
-            guiCliente.setIsAdmin(ehAdmin);
-            enviarMensagem(resposta.getResposta());
-        });
-
-        guiCliente.setCallbackCriarConta((usuario, senha) -> {
-            RespostaProcessamento resposta = processamentoCliente.criarConta(usuario, senha);
+        guiCliente.setSendCriarUsuarioCallback((usuario, senha) -> {
+            RespostaProcessamento resposta = processamentoCliente.criarUsuario(usuario, senha);
             if(resposta.getErro() != null) {
                 SwingUtilities.invokeLater(() ->
                     guiCliente.reportarErro("Erro ao processar login: " + resposta.getErro().getMessage())
@@ -372,11 +377,7 @@ public class AppCliente {
             enviarMensagem(resposta.getResposta());
         });
 
-        guiCliente.setCallbackLogs(() -> {
-            return logs;
-        });
-
-        guiCliente.setCallbackPegarDadosConta(() -> {
+        guiCliente.setSendListarFilmesCallback(() -> {
             if(tokenAcesso == null) {
                 SwingUtilities.invokeLater(() -> {
                     guiCliente.reportarErro("Você não está logado.");
@@ -384,54 +385,17 @@ public class AppCliente {
                 });
                 return;
             }
-            RespostaProcessamento resposta = processamentoCliente.pegarDadosConta(tokenAcesso);
+            RespostaProcessamento resposta = processamentoCliente.listarFilmes(tokenAcesso);
             if(resposta.getErro() != null) {
                 SwingUtilities.invokeLater(() ->
-                    guiCliente.reportarErro("Erro ao processar pegar dados da conta: " + resposta.getErro().getMessage())
-                );
-                adicionarLog(resposta.getErro().getMessage());
-                return;
-            }
-            enviarMensagem(resposta.getResposta());
-        });
-
-        guiCliente.setCallbackEditarSenha((novaSenha) -> {
-            if(tokenAcesso == null) {
-                SwingUtilities.invokeLater(() -> {
-                    guiCliente.reportarErro("Você não está logado.");
-                    guiCliente.telaLogin();
-                });
-                return;
-            }
-            RespostaProcessamento resposta = processamentoCliente.editarSenhar(tokenAcesso, novaSenha);
-            if(resposta.getErro() != null) {
-                SwingUtilities.invokeLater(() ->
-                    guiCliente.reportarErro("Erro ao processar editar senha: " + resposta.getErro().getMessage())
+                    guiCliente.reportarErro("Erro ao processar listar filmes: " + resposta.getErro().getMessage())
                 );
                 return;
             }
             enviarMensagem(resposta.getResposta());
         });
 
-        guiCliente.setCallbackExcluirConta(() -> {
-            if(tokenAcesso == null) {
-                SwingUtilities.invokeLater(() -> {
-                    guiCliente.reportarErro("Você não está logado.");
-                    guiCliente.telaLogin();
-                });
-                return;
-            }
-            RespostaProcessamento resposta = processamentoCliente.excluirConta(tokenAcesso);
-            if(resposta.getErro() != null) {
-                SwingUtilities.invokeLater(() ->
-                    guiCliente.reportarErro("Erro ao processar excluir conta: " + resposta.getErro().getMessage())
-                );
-                return;
-            }
-            enviarMensagem(resposta.getResposta());
-        });
-
-        guiCliente.setListarUsuariosCallback(() -> {
+        guiCliente.setSendListarUsuariosCallback(() -> {
             if(tokenAcesso == null) {
                 SwingUtilities.invokeLater(() -> {
                     guiCliente.reportarErro("Você não está logado.");
@@ -449,7 +413,7 @@ public class AppCliente {
             enviarMensagem(resposta.getResposta());
         });
 
-        guiCliente.setMudarSenhaUsuarioCallback((int id, String novaSenha) -> {
+        guiCliente.setSendListarProprioUsuarioCallback(() -> {
             if(tokenAcesso == null) {
                 SwingUtilities.invokeLater(() -> {
                     guiCliente.reportarErro("Você não está logado.");
@@ -457,7 +421,26 @@ public class AppCliente {
                 });
                 return;
             }
-            RespostaProcessamento resposta = processamentoCliente.adminEditarSenha(tokenAcesso, id, novaSenha);
+            RespostaProcessamento resposta = processamentoCliente.listarProprioUsuario(tokenAcesso);
+            if(resposta.getErro() != null) {
+                SwingUtilities.invokeLater(() ->
+                    guiCliente.reportarErro("Erro ao processar pegar dados da conta: " + resposta.getErro().getMessage())
+                );
+                adicionarLog(resposta.getErro().getMessage());
+                return;
+            }
+            enviarMensagem(resposta.getResposta());
+        });
+
+        guiCliente.setSendAdminEditarUsuario((int id, String novaSenha) -> {
+            if(tokenAcesso == null) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Você não está logado.");
+                    guiCliente.telaLogin();
+                });
+                return;
+            }
+            RespostaProcessamento resposta = processamentoCliente.adminEditarUsuario(tokenAcesso, id, novaSenha);
             if(resposta.getErro() != null) {
                 SwingUtilities.invokeLater(() ->
                     guiCliente.reportarErro("Erro ao processar mudar senha do usuário: " + resposta.getErro().getMessage())
@@ -467,7 +450,25 @@ public class AppCliente {
             enviarMensagem(resposta.getResposta());
         });
 
-        guiCliente.setExcluirUsuarioCallback((int id) -> {
+        guiCliente.setSendEditarProprioUsuarioCallback((novaSenha) -> {
+            if(tokenAcesso == null) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Você não está logado.");
+                    guiCliente.telaLogin();
+                });
+                return;
+            }
+            RespostaProcessamento resposta = processamentoCliente.editarProprioUsuario(tokenAcesso, novaSenha);
+            if(resposta.getErro() != null) {
+                SwingUtilities.invokeLater(() ->
+                    guiCliente.reportarErro("Erro ao processar editar senha: " + resposta.getErro().getMessage())
+                );
+                return;
+            }
+            enviarMensagem(resposta.getResposta());
+        });
+
+        guiCliente.setSendAdminExcluirUsuarioCallback((int id) -> {
             if(tokenAcesso == null) {
                 SwingUtilities.invokeLater(() -> {
                     guiCliente.reportarErro("Você não está logado.");
@@ -485,7 +486,7 @@ public class AppCliente {
             enviarMensagem(resposta.getResposta());
         });
 
-        guiCliente.setListarFilmesCallback(() -> {
+        guiCliente.setSendExcluirProprioUsuarioCallback(() -> {
             if(tokenAcesso == null) {
                 SwingUtilities.invokeLater(() -> {
                     guiCliente.reportarErro("Você não está logado.");
@@ -493,10 +494,10 @@ public class AppCliente {
                 });
                 return;
             }
-            RespostaProcessamento resposta = processamentoCliente.listarFilmes(tokenAcesso);
+            RespostaProcessamento resposta = processamentoCliente.excluirProprioUsuario(tokenAcesso);
             if(resposta.getErro() != null) {
                 SwingUtilities.invokeLater(() ->
-                    guiCliente.reportarErro("Erro ao processar listar filmes: " + resposta.getErro().getMessage())
+                    guiCliente.reportarErro("Erro ao processar excluir conta: " + resposta.getErro().getMessage())
                 );
                 return;
             }

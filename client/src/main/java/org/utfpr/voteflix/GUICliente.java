@@ -6,21 +6,19 @@ import java.util.ArrayList;
 
 public class GUICliente extends JFrame {
     protected OnPressedBotaoConectarServidor callbackConectarServidor;
-
     protected OnPressedBotaoDesconectarServidor callbackDesconectarServidor;
-
-    protected LoginCallback callbackLogin;
-    protected LogoutCallback callbackLogout;
     protected LogsCallback callbackLogs;
-    protected CriarContaCallback callbackCriarConta;
-    protected PegarDadosContaCallback callbackPegarDadosConta;
-    protected EditarSenhaCallback callbackEditarSenha;
-    protected ExcluirContaCallback callbackExcluirConta;
 
-    protected ListarUsuariosCallback listarUsuariosCallback;
-    protected MudarSenhaUsuarioCallback mudarSenhaUsuarioCallback;
-    protected ExcluirUsuarioCallback excluirUsuarioCallback;
-    protected ListarFilmesCallback listarFilmesCallback;
+    protected SendLoginCallback sendLoginCallback;
+    protected SendLogoutCallback sendLogoutCallback;
+    protected SendCriarUsuarioCallback sendCriarUsuarioCallback;
+    protected SendListarFilmesCallback sendListarFilmesCallback;
+    protected SendListarUsuariosCallback sendListarUsuariosCallback;
+    protected SendListarProprioUsuarioCallback sendListarProprioUsuarioCallback;
+    protected SendAdminEditarUsuario sendAdminEditarUsuario;
+    protected SendEditarProprioUsuarioCallback sendEditarProprioUsuarioCallback;
+    protected SendAdminExcluirUsuarioCallback sendAdminExcluirUsuarioCallback;
+    protected SendExcluirProprioUsuarioCallback sendExcluirProprioUsuarioCallback;
 
     protected JButton botaoLogout;
     protected JButton botaoDesconectar;
@@ -28,60 +26,61 @@ public class GUICliente extends JFrame {
 
     protected boolean isAdmin;
 
-    interface OnPressedBotaoConectarServidor {
-        void onPressed(String endereco, int porta);
-    }
-
     interface OnClosedWindow {
         void onClosed();
+    }
+
+    interface OnPressedBotaoConectarServidor {
+        void onPressed(String endereco, int porta);
     }
 
     interface OnPressedBotaoDesconectarServidor {
         void onPressed();
     }
 
-    public interface LoginCallback {
-        void login(String usuario, String senha);
-    }
-
-    public interface LogoutCallback {
-        void logout();
-    }
-
     public interface LogsCallback {
         ArrayList<String> getLogs();
     }
 
-    public interface CriarContaCallback {
-        void criarConta(String usuario, String senha);
+
+    public interface SendLoginCallback {
+        void sendLogin(String usuario, String senha);
     }
 
-    public interface PegarDadosContaCallback {
-        void pegarDadosConta();
+    public interface SendLogoutCallback {
+        void sendLogout();
     }
 
-    public interface EditarSenhaCallback {
-        void editarSenha(String novaSenha);
+    public interface SendCriarUsuarioCallback {
+        void sendCriarUsuario(String usuario, String senha);
     }
 
-    public interface ExcluirContaCallback {
-        void excluirConta();
+    public interface SendListarFilmesCallback {
+        void sendListarFilmes();
     }
 
-    public interface ListarUsuariosCallback {
-        void listarUsuarios();
+    public interface SendListarUsuariosCallback {
+        void sendListarUsuarios();
     }
 
-    public interface MudarSenhaUsuarioCallback {
-        void mudarSenhaUsuario(int userId, String novaSenha);
+    public interface SendListarProprioUsuarioCallback {
+        void sendListarProprioUsuario();
     }
 
-    public interface ExcluirUsuarioCallback {
-        void excluirUsuario(int userId);
+    public interface SendAdminEditarUsuario {
+        void sendAdminEditarUsuario(int userId, String novaSenha);
     }
 
-    public interface ListarFilmesCallback {
-        void listarFilmes();
+    public interface SendEditarProprioUsuarioCallback {
+        void sendEditarProprioUsuario(String novaSenha);
+    }
+
+    public interface SendAdminExcluirUsuarioCallback {
+        void sendAdminExcluir(int userId);
+    }
+
+    public interface SendExcluirProprioUsuarioCallback {
+        void sendExcluirProprioUsuario();
     }
 
     GUICliente() {
@@ -100,7 +99,7 @@ public class GUICliente extends JFrame {
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.QUESTION_MESSAGE);
             if (option == JOptionPane.YES_OPTION) {
-                callbackLogout.logout();
+                sendLogoutCallback.sendLogout();
             }
         });
 
@@ -155,61 +154,60 @@ public class GUICliente extends JFrame {
         this.isAdmin = isAdmin;
     }
 
+
     public void setCallbackConectarServidor(OnPressedBotaoConectarServidor callback) {
         this.callbackConectarServidor = callback;
-    }
-
-    public OnPressedBotaoConectarServidor getCallbackConectarServidor() {
-        return this.callbackConectarServidor;
     }
 
     public void setCallbackDesconectarServidor(OnPressedBotaoDesconectarServidor callback) {
         this.callbackDesconectarServidor = callback;
     }
 
-    public void setCallbackLogin(LoginCallback callback) {
-        this.callbackLogin = callback;
-    }
-
-    public void setCallbackLogout(LogoutCallback callback) {
-        this.callbackLogout = callback;
-    }
-
     public void setCallbackLogs(LogsCallback callback) {
         this.callbackLogs = callback;
     }
 
-    public void setCallbackCriarConta(CriarContaCallback callback) {
-        this.callbackCriarConta = callback;
+
+    public void setSendLoginCallback(SendLoginCallback callback) {
+        this.sendLoginCallback = callback;
     }
 
-    public void setCallbackPegarDadosConta(PegarDadosContaCallback callback) {
-        this.callbackPegarDadosConta = callback;
+    public void setSendLogoutCallback(SendLogoutCallback callback) {
+        this.sendLogoutCallback = callback;
     }
 
-    public void setCallbackEditarSenha(EditarSenhaCallback callback) {
-        this.callbackEditarSenha = callback;
+    public void setSendCriarUsuarioCallback(SendCriarUsuarioCallback callback) {
+        this.sendCriarUsuarioCallback = callback;
     }
 
-    public void setCallbackExcluirConta(ExcluirContaCallback callback) {
-        this.callbackExcluirConta = callback;
+    public void setSendListarFilmesCallback(SendListarFilmesCallback callback) {
+        this.sendListarFilmesCallback = callback;
     }
 
-    public void setListarUsuariosCallback(ListarUsuariosCallback callback) {
-        this.listarUsuariosCallback = callback;
+    public void setSendListarUsuariosCallback(SendListarUsuariosCallback callback) {
+        this.sendListarUsuariosCallback = callback;
     }
 
-    public void setMudarSenhaUsuarioCallback(MudarSenhaUsuarioCallback callback) {
-        this.mudarSenhaUsuarioCallback = callback;
+    public void setSendListarProprioUsuarioCallback(SendListarProprioUsuarioCallback callback) {
+        this.sendListarProprioUsuarioCallback = callback;
     }
 
-    public void setExcluirUsuarioCallback(ExcluirUsuarioCallback callback) {
-        this.excluirUsuarioCallback = callback;
+    public void setSendAdminEditarUsuario(SendAdminEditarUsuario callback) {
+        this.sendAdminEditarUsuario = callback;
     }
 
-    public void setListarFilmesCallback(ListarFilmesCallback callback) {
-        this.listarFilmesCallback = callback;
+    public void setSendEditarProprioUsuarioCallback(SendEditarProprioUsuarioCallback callback) {
+        this.sendEditarProprioUsuarioCallback = callback;
     }
+
+    public void setSendAdminExcluirUsuarioCallback(SendAdminExcluirUsuarioCallback callback) {
+        this.sendAdminExcluirUsuarioCallback = callback;
+    }
+
+    public void setSendExcluirProprioUsuarioCallback(SendExcluirProprioUsuarioCallback callback) {
+        this.sendExcluirProprioUsuarioCallback = callback;
+    }
+
 
     public void telaConectarServidor() {
         JPanel painelConectarServidor = new JPanel();
@@ -307,7 +305,7 @@ public class GUICliente extends JFrame {
                 reportarErro("Senha deve ter entre 3 e 20 caracteres e deve conter somente letras e números.");
                 return;
             }
-            callbackCriarConta.criarConta(usuario, senha);
+            sendCriarUsuarioCallback.sendCriarUsuario(usuario, senha);
         });
 
         painelCriarConta.add(botaoVoltar);
@@ -347,7 +345,7 @@ public class GUICliente extends JFrame {
                 reportarErro("Senha deve ter entre 3 e 20 caracteres e deve conter somente letras e números.");
                 return;
             }
-            callbackLogin.login(usuario, senha);
+            sendLoginCallback.sendLogin(usuario, senha);
         });
 
         painelLogin.add(botaoVoltar);
@@ -372,12 +370,12 @@ public class GUICliente extends JFrame {
 
         JButton botaoConta = new JButton("Conta");
         botaoConta.addActionListener(e -> {
-            callbackPegarDadosConta.pegarDadosConta();
+            sendListarProprioUsuarioCallback.sendListarProprioUsuario();
         });
 
         JButton botaoFilmes = new JButton("Filmes");
         botaoFilmes.addActionListener(e -> {
-            this.listarFilmesCallback.listarFilmes();
+            this.sendListarFilmesCallback.sendListarFilmes();
         });
 
         JButton botaoUsuarios = new JButton("Usuários");
@@ -413,7 +411,7 @@ public class GUICliente extends JFrame {
                     return;
                 }
 
-                callbackEditarSenha.editarSenha(novaSenha);
+                sendEditarProprioUsuarioCallback.sendEditarProprioUsuario(novaSenha);
             }
         });
 
@@ -426,7 +424,7 @@ public class GUICliente extends JFrame {
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.WARNING_MESSAGE);
             if (option == JOptionPane.YES_OPTION) {
-                callbackExcluirConta.excluirConta();
+                sendExcluirProprioUsuarioCallback.sendExcluirProprioUsuario();
             }
         });
 
@@ -442,11 +440,11 @@ public class GUICliente extends JFrame {
     }
 
     void irParaTelaUsuarios() {
-        if(listarUsuariosCallback == null) {
+        if(sendListarUsuariosCallback == null) {
             reportarErro("Callback de listar usuários não está definido.");
             return;
         }
-        listarUsuariosCallback.listarUsuarios();
+        sendListarUsuariosCallback.sendListarUsuarios();
     }
 
     void telaUsuarios(ArrayList<User> usuarios) {
@@ -500,7 +498,7 @@ public class GUICliente extends JFrame {
                 return;
             }
 
-            mudarSenhaUsuarioCallback.mudarSenhaUsuario(usuarioSelecionado.getId(), novaSenha);
+            sendAdminEditarUsuario.sendAdminEditarUsuario(usuarioSelecionado.getId(), novaSenha);
         });
 
         botaoExcluirUsuario.addActionListener(e -> {
@@ -514,7 +512,7 @@ public class GUICliente extends JFrame {
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.WARNING_MESSAGE);
             if (option == JOptionPane.YES_OPTION) {
-                excluirUsuarioCallback.excluirUsuario(usuarioSelecionado.getId());
+                sendAdminExcluirUsuarioCallback.sendAdminExcluir(usuarioSelecionado.getId());
             }
         });
 
