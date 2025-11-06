@@ -198,6 +198,33 @@ public class AppCliente {
             }
         });
 
+        processamentoCliente.setOnListarFilmesCallback(new ProcessamentoCliente.OnListarFilmesCallback() {
+            @Override
+            public void onSuccess(String mensagem, ArrayList<Movie> filmes) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.mostrarMensagem("Lista de filmes obtida com sucesso.\nMensagem recebida:\n" + mensagem);
+                    guiCliente.telaFilmes(filmes);
+                });
+            }
+
+            @Override
+            public void onError(String status, Exception e) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro(e.getMessage());
+                    switch(status) {
+                        case "401":
+                            tokenAcesso = null;
+                            fecharConexoes();
+                            guiCliente.telaInicial();
+                            break;
+                        default:
+                            guiCliente.telaPrincipal();
+                            break;
+                    }
+                });
+            }
+        });
+
         processamentoCliente.setOnListarUsuariosCallback(new ProcessamentoCliente.OnListarUsuariosCallback() {
             @Override
             public void onSuccess(String mensagem, ArrayList<User> usuarios) {
@@ -452,6 +479,24 @@ public class AppCliente {
             if(resposta.getErro() != null) {
                 SwingUtilities.invokeLater(() ->
                     guiCliente.reportarErro("Erro ao processar excluir usuário: " + resposta.getErro().getMessage())
+                );
+                return;
+            }
+            enviarMensagem(resposta.getResposta());
+        });
+
+        guiCliente.setListarFilmesCallback(() -> {
+            if(tokenAcesso == null) {
+                SwingUtilities.invokeLater(() -> {
+                    guiCliente.reportarErro("Você não está logado.");
+                    guiCliente.telaLogin();
+                });
+                return;
+            }
+            RespostaProcessamento resposta = processamentoCliente.listarFilmes(tokenAcesso);
+            if(resposta.getErro() != null) {
+                SwingUtilities.invokeLater(() ->
+                    guiCliente.reportarErro("Erro ao processar listar filmes: " + resposta.getErro().getMessage())
                 );
                 return;
             }

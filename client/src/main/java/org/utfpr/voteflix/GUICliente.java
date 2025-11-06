@@ -20,6 +20,7 @@ public class GUICliente extends JFrame {
     protected ListarUsuariosCallback listarUsuariosCallback;
     protected MudarSenhaUsuarioCallback mudarSenhaUsuarioCallback;
     protected ExcluirUsuarioCallback excluirUsuarioCallback;
+    protected ListarFilmesCallback listarFilmesCallback;
 
     protected JButton botaoLogout;
     protected JButton botaoDesconectar;
@@ -77,6 +78,10 @@ public class GUICliente extends JFrame {
 
     public interface ExcluirUsuarioCallback {
         void excluirUsuario(int userId);
+    }
+
+    public interface ListarFilmesCallback {
+        void listarFilmes();
     }
 
     GUICliente() {
@@ -200,6 +205,10 @@ public class GUICliente extends JFrame {
 
     public void setExcluirUsuarioCallback(ExcluirUsuarioCallback callback) {
         this.excluirUsuarioCallback = callback;
+    }
+
+    public void setListarFilmesCallback(ListarFilmesCallback callback) {
+        this.listarFilmesCallback = callback;
     }
 
     public void telaConectarServidor() {
@@ -368,7 +377,7 @@ public class GUICliente extends JFrame {
 
         JButton botaoFilmes = new JButton("Filmes");
         botaoFilmes.addActionListener(e -> {
-            telaFilmes();
+            this.listarFilmesCallback.listarFilmes();
         });
 
         JButton botaoUsuarios = new JButton("Usuários");
@@ -514,8 +523,34 @@ public class GUICliente extends JFrame {
         this.revalidate();
     }
 
-    void telaFilmes() {
-        mostrarMensagem("Tela de filmes ainda não implementada.");
+    void telaFilmes(ArrayList<Movie> filmes) {
+        JPanel painelFilmes = new JPanel();
+
+        JButton botaoAdicionarFilme = new JButton("Adicionar Filme");
+        botaoAdicionarFilme.addActionListener(e -> {
+            telaAdicionarFilme();
+        });
+
+        painelFilmes.add(botaoVoltarTelaPrincipal);
+
+        if(isAdmin)
+            painelFilmes.add(botaoAdicionarFilme);
+
+        for(Movie filme : filmes) {
+            String infoFilme = "ID: " + filme.getId() + " | Título: " + filme.getTitle() + " | Diretor: " + filme.getDirector() + " | Ano: " + filme.getYear() +
+                " | Gêneros: " + filme.getGenres().toString() + " | Votos: " + filme.getVoteCount() + " | Avaliação Média: " + String.format("%.2f", filme.getAverageRating());
+            JTextArea areaFilme = new JTextArea(infoFilme);
+            areaFilme.setEditable(false);
+            painelFilmes.add(areaFilme);
+        }
+
+        this.setContentPane(painelFilmes);
+        this.repaint();
+        this.revalidate();
+    }
+
+    void telaAdicionarFilme() {
+        mostrarMensagem("Funcionalidade de adicionar filme ainda não implementada.");
     }
 
     void telaLogs(ArrayList<String> logs, boolean estaLogado) {
