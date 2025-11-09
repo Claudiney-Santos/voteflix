@@ -95,7 +95,7 @@ public class DatabaseManager {
                 "movie_id integer not null," +
                 "user_id integer not null," +
                 "rating double not null," +
-                "description text," +
+                "synopsis text," +
                 "foreign key (movie_id) references movies(id)," +
                 "foreign key (user_id) references users(id)" +
             ");"
@@ -453,7 +453,7 @@ public class DatabaseManager {
     public static Movie getMovieById(int movieId) throws SQLException {
         try(Connection connection = DatabaseManager.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(
-                "SELECT id, title, year, director, synopsis  FROM movies WHERE id = ?"
+                "SELECT id, title, year, director, synopsis, rating, review_count  FROM movies WHERE id = ?"
             )) {
             preparedStatement.setInt(1, movieId);
             var resultSet = preparedStatement.executeQuery();
@@ -480,14 +480,14 @@ public class DatabaseManager {
         return getMovieById(movieId) != null;
     }
 
-    public static void addMovie(String title, int year, String director, String description, ArrayList<Genre> genres) throws SQLException, IllegalArgumentException {
+    public static void addMovie(String title, int year, String director, String synopsis, ArrayList<Genre> genres) throws SQLException, IllegalArgumentException {
         if(getMovie(title, year, director) != null) {
             System.out.println("Filme já existe no banco de dados: " + title);
             throw new IllegalArgumentException("Filme já existe no banco de dados: " + title);
         }
         try(Connection connection = DatabaseManager.getConnection();
             PreparedStatement insertMovieStmt = connection.prepareStatement(
-                "INSERT INTO movies (title, year, director, description) VALUES (?, ?, ?, ?)",
+                "INSERT INTO movies (title, year, director, synopsis) VALUES (?, ?, ?, ?)",
                 Statement.RETURN_GENERATED_KEYS
             );
             PreparedStatement getGenreIdStmt = connection.prepareStatement(
@@ -500,7 +500,7 @@ public class DatabaseManager {
             insertMovieStmt.setString(1, title);
             insertMovieStmt.setInt(2, year);
             insertMovieStmt.setString(3, director);
-            insertMovieStmt.setString(4, description);
+            insertMovieStmt.setString(4, synopsis);
             insertMovieStmt.executeUpdate();
 
             // Get generated movie ID
@@ -612,7 +612,7 @@ public class DatabaseManager {
         ArrayList<Movie> movies = new ArrayList<>();
         try(Connection connection = DatabaseManager.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(
-                "SELECT id, title, year, director, synopsis FROM movies"
+                "SELECT id, title, year, director, synopsis, rating, review_count FROM movies"
             )) {
             var resultSet = preparedStatement.executeQuery();
             while (resultSet.next()) {

@@ -154,6 +154,7 @@ public class ProcessamentoCliente {
         final String statusRespostaInvalida = "622";
 
         Exception erroStatusDesconhecido = new Exception("Erro: Servidor retornou status inesperado " + status + "\nMensagem: " + statusMensagem);
+        System.out.println("Processando resposta para operação: " + operacao + " com status: " + status);
 
         switch(operacao) {
             case "LOGIN":
@@ -264,9 +265,9 @@ public class ProcessamentoCliente {
                                         generos.add(Genre.fromDisplayName(generoNome));
                                     }
                                     Double nota = Double.valueOf(filmeJson.getString("nota"));
-                                    int qntAvaliacoes = Integer.parseInt(filmeJson.getString("qnt_avaliacoes"));
+                                    int qtdAvaliacoes = Integer.parseInt(filmeJson.getString("qtd_avaliacoes"));
                                     String sinopse = filmeJson.getString("sinopse");
-                                    filmes.add(new Movie(id, titulo, diretor, ano, generos, sinopse, qntAvaliacoes, nota));
+                                    filmes.add(new Movie(id, titulo, diretor, ano, generos, sinopse, qtdAvaliacoes, nota));
                                 }
                                 listarFilmesCallback.onSuccess(statusMensagem, filmes);
                             } catch(Exception e) {
@@ -353,7 +354,7 @@ public class ProcessamentoCliente {
                 try {
                     switch(status) {
                         case "200":
-                            adminEditarUsuarioCallback.onSuccess(statusMensagem);
+                            editarFilmeCallback.onSuccess(statusMensagem);
                             break;
                         case "400":
                         case "401":
@@ -369,7 +370,7 @@ public class ProcessamentoCliente {
                             throw erroStatusDesconhecido;
                     }
                 } catch(Exception e) {
-                    adminEditarUsuarioCallback.onError(status, e);
+                    editarFilmeCallback.onError(status, e);
                 }
                 break;
             case "ADMIN_EDITAR_USUARIO":

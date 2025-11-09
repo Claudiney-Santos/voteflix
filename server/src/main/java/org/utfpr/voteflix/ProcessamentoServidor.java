@@ -245,18 +245,26 @@ public class ProcessamentoServidor {
                         JSONArray filmesArray = new JSONArray();
                         for(Movie filmeObj : filmes) {
                             JSONObject filmeJson = new JSONObject();
-                            filmeJson.put("id", Integer.toString(filmeObj.getId()));
-                            filmeJson.put("titulo", filmeObj.getTitle());
-                            filmeJson.put("ano", filmeObj.getYear());
-                            filmeJson.put("diretor", filmeObj.getDirector());
-                            filmeJson.put("sinopse", filmeObj.getSynopsis());
+                            String idFilme = Integer.toString(filmeObj.getId());
+                            String tituloFilme = filmeObj.getTitle();
+                            String anoFilme = Integer.toString(filmeObj.getYear());
+                            String diretorFilme = filmeObj.getDirector();
+                            String sinopseFilme = filmeObj.getSynopsis();
+                            String notaFilme = Double.toString(filmeObj.getAverageRating());
+                            String qntAvaliacoesFilme = Integer.toString(filmeObj.getVoteCount());
+                            filmeJson.put("id", idFilme);
+                            filmeJson.put("titulo", tituloFilme);
+                            filmeJson.put("ano", anoFilme);
+                            filmeJson.put("diretor", diretorFilme);
+                            filmeJson.put("sinopse", sinopseFilme);
                             JSONArray generosJson = new JSONArray();
                             for(Genre genero : filmeObj.getGenres()) {
-                                generosJson.put(genero.getDisplayName());
+                                String generoFilme = genero.getDisplayName();
+                                generosJson.put(generoFilme);
                             }
                             filmeJson.put("genero", generosJson);
-                            filmeJson.put("nota", Double.toString(filmeObj.getAverageRating()));
-                            filmeJson.put("qnt_avaliacoes", filmeObj.getVoteCount());
+                            filmeJson.put("nota", notaFilme);
+                            filmeJson.put("qtd_avaliacoes", qntAvaliacoesFilme);
                             filmesArray.put(filmeJson);
                         }
                         respostaJson.put("filmes", filmesArray);
@@ -322,6 +330,7 @@ public class ProcessamentoServidor {
                         generos.add(generosArray.getString(i));
                     }
                     try {
+                        // throw ProtocoloException.erroCodigo(500);
                         processarAdminEditarFilme(token, id, titulo, ano, diretor, generos, sinopse);
                         protocoloRetorno = new ProtocoloRetorno(200);
                     } catch(ProtocoloException e) {
