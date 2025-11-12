@@ -248,6 +248,9 @@ public class ProcessamentoServidor {
                             String idFilme = Integer.toString(filmeObj.getId());
                             String tituloFilme = filmeObj.getTitle();
                             String anoFilme = Integer.toString(filmeObj.getYear());
+                            while(anoFilme.length() < 3) {
+                                anoFilme = "0" + anoFilme;
+                            }
                             String diretorFilme = filmeObj.getDirector();
                             String sinopseFilme = filmeObj.getSynopsis();
                             String notaFilme = Double.toString(filmeObj.getAverageRating());

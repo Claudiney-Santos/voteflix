@@ -55,7 +55,7 @@ public class GUICliente extends JFrame {
     }
 
     public interface SendCriarFilmeCallback {
-        void sendCriarFilme(String titulo, String diretor, int ano, ArrayList<Genre> generos, String sinopse);
+        void sendCriarFilme(String titulo, String diretor, String ano, ArrayList<Genre> generos, String sinopse);
     }
 
     public interface SendCriarUsuarioCallback {
@@ -75,7 +75,7 @@ public class GUICliente extends JFrame {
     }
 
     public interface SendEditarFilmeCallback {
-        void sendEditarFilme(int movieId, String titulo, String diretor, int ano, ArrayList<Genre> generos, String sinopse);
+        void sendEditarFilme(int movieId, String titulo, String diretor, String ano, ArrayList<Genre> generos, String sinopse);
     }
 
     public interface SendAdminEditarUsuario {
@@ -505,14 +505,23 @@ public class GUICliente extends JFrame {
             }
         };
 
+        JPanel listaUsuariosPanel = new JPanel();
+        listaUsuariosPanel.setLayout(new BoxLayout(listaUsuariosPanel, BoxLayout.Y_AXIS));
+
+        JScrollPane scrollPane = new JScrollPane(listaUsuariosPanel);
+        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
+        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+
         for(int i = 0; i < usuarios.size(); i++) {
             User usuario = usuarios.get(i);
-            JRadioButton botaoUsuario = new JRadioButton("ID: " + usuario.getId() + " | Usuário: " + usuario.getUsername() + " | Função: " + usuario.getFuncao());
+            JRadioButton botaoUsuario = new JRadioButton("ID: " + usuario.getId() + " | Usuário: " + usuario.getUsername());
             botaoUsuario.setActionCommand(String.valueOf(i));
             botaoUsuario.addActionListener(listenerSelecaoUsuario);
             grupoUsuarios.add(botaoUsuario);
-            painelUsuarios.add(botaoUsuario);
+            listaUsuariosPanel.add(botaoUsuario);
+            System.out.println("Adicionado botão para usuário: " + usuario.getUsername());
         }
+        System.out.println("Quantidade de usuários adicionados: " + usuarios.size());
 
         botaoMudarSenhaUsuario.addActionListener(e -> {
             ButtonModel usuarioSelecionadoBtn = grupoUsuarios.getSelection();
@@ -543,7 +552,9 @@ public class GUICliente extends JFrame {
             }
         });
 
-        this.setContentPane(painelUsuarios);
+        JSplitPane gui = new JSplitPane(JSplitPane.VERTICAL_SPLIT, painelUsuarios, scrollPane);
+
+        this.setContentPane(gui);
         this.repaint();
         this.revalidate();
     }
@@ -557,26 +568,53 @@ public class GUICliente extends JFrame {
     }
 
     void telaFilmes(ArrayList<Movie> filmes) {
-        JPanel painelFilmes = new JPanel();
+        JSplitPane painelFilmes = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
+
+        JPanel painelBotoes = new JPanel();
 
         JButton botaoAdicionarFilme = new JButton("Adicionar Filme");
         botaoAdicionarFilme.addActionListener(e -> {
             telaAdicionarFilme();
         });
 
-        painelFilmes.add(botaoVoltarTelaPrincipal);
+        painelBotoes.add(botaoVoltarTelaPrincipal);
 
         if(isAdmin)
-            painelFilmes.add(botaoAdicionarFilme);
+            painelBotoes.add(botaoAdicionarFilme);
+
+        JScrollPane scrollPaneFilmes = new JScrollPane();
+        JPanel listaFilmesPanel = new JPanel();
+        listaFilmesPanel.setLayout(new BoxLayout(listaFilmesPanel, BoxLayout.Y_AXIS));
+        listaFilmesPanel.setMaximumSize(new java.awt.Dimension(600, Integer.MAX_VALUE));
+        scrollPaneFilmes.setViewportView(listaFilmesPanel);
+        scrollPaneFilmes.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
+        scrollPaneFilmes.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
 
         for(Movie filme : filmes) {
-            JButton filmeBotao = new JButton(filme.getTitle() + " (" + filme.getYear() + ") - Diretor: " + filme.getDirector());
-            filmeBotao.setToolTipText("<html><b>Gêneros:</b> " + filme.getGenres() + "<br><b>Sinopse:</b> " + filme.getSynopsis() + "</html>");
+            String ano = Integer.toString(filme.getYear());
+            while(ano.length() < 3) {
+                ano = "0" + ano;
+            }
+            JButton filmeBotao = new JButton(filme.getTitle() + " (" + ano + ") - Diretor: " + filme.getDirector());
+            filmeBotao.setHorizontalAlignment(SwingConstants.LEFT);
+            ArrayList<Genre> generos = filme.getGenres();
+            String generosStr = "";
+            for(int i = 0; i < generos.size(); i++) {
+                generosStr += generos.get(i).getDisplayName();
+                if(i < generos.size() - 1) {
+                    generosStr += ", ";
+                }
+            }
+            filmeBotao.setToolTipText("<html><b>Gêneros:</b> " + generosStr + "<br><b>Sinopse:</b> " + filme.getSynopsis() + "</html>");
             filmeBotao.addActionListener(e -> {
                 telaFilmeEscolhido(filme);
             });
-            painelFilmes.add(filmeBotao);
+            filmeBotao.setPreferredSize(new java.awt.Dimension(600, 40));
+            listaFilmesPanel.add(filmeBotao);
         }
+
+        painelFilmes.setTopComponent(painelBotoes);
+        painelFilmes.setBottomComponent(scrollPaneFilmes);
 
         this.setContentPane(painelFilmes);
         this.repaint();
@@ -585,6 +623,7 @@ public class GUICliente extends JFrame {
 
     void telaAdicionarFilme() {
         JPanel painelAdicionarFilme = new JPanel();
+        painelAdicionarFilme.setLayout(new BoxLayout(painelAdicionarFilme, BoxLayout.Y_AXIS));
 
         JButton botaoVoltar = new JButton("Voltar");
         botaoVoltar.addActionListener(e -> {
@@ -602,13 +641,16 @@ public class GUICliente extends JFrame {
         ArrayList<JCheckBox> campoGeneros = new ArrayList<>();
 
         for(Genre genero : Genre.values()) {
-            JCheckBox checkBoxGenero = new JCheckBox(genero.name());
+            JCheckBox checkBoxGenero = new JCheckBox(genero.getDisplayName());
             campoGeneros.add(checkBoxGenero);
         }
 
         JLabel labelSinopse = new JLabel("Sinopse: ");
         JTextArea campoSinopse = new JTextArea(5, 20);
         JScrollPane scrollSinopse = new JScrollPane(campoSinopse);
+        campoSinopse.setLineWrap(true);
+        campoSinopse.setWrapStyleWord(true);
+        campoSinopse.setPreferredSize(new java.awt.Dimension(400, 100));
 
         JButton botaoEnviar = new JButton("Adicionar Filme");
 
@@ -620,7 +662,7 @@ public class GUICliente extends JFrame {
                 reportarErro("Nome do diretor deve ter entre 3 e 30 caracteres.");
                 return;
             } else if(!Validacao.ehValidoAnoFilme(campoAno.getText())) {
-                reportarErro("Ano do filme deve ser um número entre 100 e o 9999.");
+                reportarErro("Ano do filme deve ter entre 3 e 4 digitos.");
                 return;
             } else if(!Validacao.ehValidoSinopseFilme(campoSinopse.getText())) {
                 reportarErro("Sinopse do filme deve ter entre 0 e 250 caracteres.");
@@ -628,11 +670,11 @@ public class GUICliente extends JFrame {
             }
             String titulo = campoTitulo.getText();
             String diretor = campoDiretor.getText();
-            int ano = Integer.parseInt(campoAno.getText());
+            String ano = campoAno.getText();
             ArrayList<Genre> generosSelecionados = new ArrayList<>();
             for(JCheckBox checkBoxGenero : campoGeneros) {
                 if(checkBoxGenero.isSelected()) {
-                    generosSelecionados.add(Genre.valueOf(checkBoxGenero.getText()));
+                    generosSelecionados.add(Genre.fromDisplayName(checkBoxGenero.getText()));
                 }
             }
             String sinopse = campoSinopse.getText();
@@ -686,13 +728,28 @@ public class GUICliente extends JFrame {
                 sendExcluirFilmeCallback.sendExcluirFilme(filme.getId());
         });
 
+        String generosStr = "";
+        ArrayList<Genre> generos = filme.getGenres();
+        for(int i = 0; i < generos.size(); i++) {
+            generosStr += generos.get(i).getDisplayName();
+            if(i < generos.size() - 1) {
+                generosStr += ", ";
+            }
+        }
+
+        String ano = Integer.toString(filme.getYear());
+        while(ano.length() < 3) {
+            ano = "0" + ano;
+        }
+
         JLabel labelTitulo = new JLabel("Título: " + filme.getTitle());
         JLabel labelDiretor = new JLabel("Diretor: " + filme.getDirector());
-        JLabel labelAno = new JLabel("Ano: " + filme.getYear());
-        JLabel labelGeneros = new JLabel("Gêneros: " + filme.getGenres());
+        JLabel labelAno = new JLabel("Ano: " + ano);
+        JLabel labelGeneros = new JLabel("Gêneros: " + generosStr);
         JLabel labelNotaMedia = new JLabel("Nota Média: " + filme.getAverageRating());
         JLabel labelQntReviews = new JLabel("Quantidade de Reviews: " + filme.getVoteCount());
-        JTextArea areaSinopse = new JTextArea("Sinopse: " + filme.getSynopsis());
+        JLabel labelSinopse = new JLabel("Sinopse:");
+        JTextArea areaSinopse = new JTextArea(filme.getSynopsis());
         areaSinopse.setEditable(false);
         areaSinopse.setLineWrap(true);
         areaSinopse.setWrapStyleWord(true);
@@ -709,6 +766,7 @@ public class GUICliente extends JFrame {
         painelFilmeEscolhido.add(labelGeneros);
         painelFilmeEscolhido.add(labelNotaMedia);
         painelFilmeEscolhido.add(labelQntReviews);
+        painelFilmeEscolhido.add(labelSinopse);
         painelFilmeEscolhido.add(scrollSinopse);
 
         this.setContentPane(painelFilmeEscolhido);
@@ -718,23 +776,29 @@ public class GUICliente extends JFrame {
 
     void telaEditarFilme(Movie filme) {
         JPanel painelEditarFilme = new JPanel();
+        painelEditarFilme.setLayout(new BoxLayout(painelEditarFilme, BoxLayout.Y_AXIS));
 
         JButton botaoVoltar = new JButton("Voltar");
         botaoVoltar.addActionListener(e -> {
             telaFilmeEscolhido(filme);
         });
 
+        String anoStr = Integer.toString(filme.getYear());
+        while(anoStr.length() < 3) {
+            anoStr = "0" + anoStr;
+        }
+
         JLabel labelTitulo = new JLabel("Título: ");
         JTextField campoTitulo = new JTextField(filme.getTitle(), 20);
         JLabel labelDiretor = new JLabel("Diretor: ");
         JTextField campoDiretor = new JTextField(filme.getDirector(), 20);
         JLabel labelAno = new JLabel("Ano: ");
-        JTextField campoAno = new JTextField(String.valueOf(filme.getYear()), 10);
+        JTextField campoAno = new JTextField(anoStr, 10);
         JLabel labelGeneros = new JLabel("Gêneros:");
         ArrayList<JCheckBox> campoGeneros = new ArrayList<>();
 
         for(Genre genero : Genre.values()) {
-            JCheckBox checkBoxGenero = new JCheckBox(genero.name());
+            JCheckBox checkBoxGenero = new JCheckBox(genero.getDisplayName());
             if(filme.getGenres().contains(genero)) {
                 checkBoxGenero.setSelected(true);
             }
@@ -743,6 +807,9 @@ public class GUICliente extends JFrame {
 
         JLabel labelSinopse = new JLabel("Sinopse: ");
         JTextArea campoSinopse = new JTextArea(filme.getSynopsis(), 5, 20);
+        campoSinopse.setLineWrap(true);
+        campoSinopse.setWrapStyleWord(true);
+        campoSinopse.setPreferredSize(new java.awt.Dimension(400, 100));
         JScrollPane scrollSinopse = new JScrollPane(campoSinopse);
 
         JButton botaoEnviar = new JButton("Salvar Alterações");
@@ -762,11 +829,11 @@ public class GUICliente extends JFrame {
             }
             String titulo = campoTitulo.getText();
             String diretor = campoDiretor.getText();
-            int ano = Integer.parseInt(campoAno.getText());
+            String ano = campoAno.getText();
             ArrayList<Genre> generosSelecionados = new ArrayList<>();
             for(JCheckBox checkBoxGenero : campoGeneros) {
                 if(checkBoxGenero.isSelected()) {
-                    generosSelecionados.add(Genre.valueOf(checkBoxGenero.getText()));
+                    generosSelecionados.add(Genre.fromDisplayName(checkBoxGenero.getText()));
                 }
             }
             String sinopse = campoSinopse.getText();
@@ -811,6 +878,8 @@ public class GUICliente extends JFrame {
 
         JTextArea areaLogs = new JTextArea(20, 50);
         areaLogs.setEditable(false);
+        areaLogs.setLineWrap(true);
+        areaLogs.setWrapStyleWord(true);
         StringBuilder conteudoLogs = new StringBuilder();
         for(String log : logs) {
             conteudoLogs.append(log).append("\n");

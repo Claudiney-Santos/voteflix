@@ -257,17 +257,22 @@ public class ProcessamentoCliente {
                                     int id = Integer.parseInt(filmeJson.getString("id"));
                                     String titulo = filmeJson.getString("titulo");
                                     String diretor = filmeJson.getString("diretor");
-                                    int ano = Integer.parseInt(filmeJson.getString("ano"));
+                                    String ano = filmeJson.getString("ano");
+                                    if(!Validacao.ehValidoAnoFilme(ano))
+                                        throw new Exception("Ano do filme \"" + titulo + "\" recebido do servidor é inválido: " + ano);
                                     ArrayList<Genre> generos = new ArrayList<Genre>();
                                     JSONArray generosArray = filmeJson.getJSONArray("genero");
                                     for(int j = 0; j < generosArray.length(); j++) {
                                         String generoNome = generosArray.getString(j);
-                                        generos.add(Genre.fromDisplayName(generoNome));
+                                        if(!Validacao.ehValidoGeneroFilme(generoNome))
+                                            throw new Exception("Gênero de filme inválido recebido do servidor: " + generoNome);
+                                        Genre genero = Genre.fromDisplayName(generoNome);
+                                        generos.add(genero);
                                     }
                                     Double nota = Double.valueOf(filmeJson.getString("nota"));
                                     int qtdAvaliacoes = Integer.parseInt(filmeJson.getString("qtd_avaliacoes"));
                                     String sinopse = filmeJson.getString("sinopse");
-                                    filmes.add(new Movie(id, titulo, diretor, ano, generos, sinopse, qtdAvaliacoes, nota));
+                                    filmes.add(new Movie(id, titulo, diretor, Integer.parseInt(ano), generos, sinopse, qtdAvaliacoes, nota));
                                 }
                                 listarFilmesCallback.onSuccess(statusMensagem, filmes);
                             } catch(Exception e) {
@@ -516,12 +521,12 @@ public class ProcessamentoCliente {
         return new RespostaProcessamento(respostaJson.toString());
     }
 
-    public RespostaProcessamento criarFilme(String token, String titulo, String diretor, int ano, ArrayList<Genre> generos, String sinopse) {
+    public RespostaProcessamento criarFilme(String token, String titulo, String diretor, String ano, ArrayList<Genre> generos, String sinopse) {
         JSONObject respostaJson = new JSONObject();
         JSONObject filmeJson = new JSONObject();
         filmeJson.put("titulo", titulo);
         filmeJson.put("diretor", diretor);
-        filmeJson.put("ano", Integer.toString(ano));
+        filmeJson.put("ano", ano);
         JSONArray generosArray = new JSONArray();
         for(Genre genero : generos)
             generosArray.put(genero.getDisplayName());
@@ -568,13 +573,13 @@ public class ProcessamentoCliente {
         return new RespostaProcessamento(respostaJson.toString());
     }
 
-    public RespostaProcessamento editarFilme(String token, int id, String titulo, String diretor, int ano, ArrayList<Genre> generos, String sinopse) {
+    public RespostaProcessamento editarFilme(String token, int id, String titulo, String diretor, String ano, ArrayList<Genre> generos, String sinopse) {
         JSONObject respostaJson = new JSONObject();
         JSONObject filmeJson = new JSONObject();
         filmeJson.put("id", Integer.toString(id));
         filmeJson.put("titulo", titulo);
         filmeJson.put("diretor", diretor);
-        filmeJson.put("ano", Integer.toString(ano));
+        filmeJson.put("ano", ano);
         JSONArray generosArray = new JSONArray();
         for(Genre genero : generos)
             generosArray.put(genero.getDisplayName());

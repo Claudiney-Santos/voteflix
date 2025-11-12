@@ -111,6 +111,11 @@ public class AppCliente {
                             fecharConexoes();
                             guiCliente.telaInicial();
                             break;
+                        case "403":
+                            ehAdmin = false;
+                            guiCliente.setIsAdmin(ehAdmin);
+                            guiCliente.telaPrincipal();
+                            break;
                         default:
                             break;
                     }
@@ -191,6 +196,11 @@ public class AppCliente {
                             fecharConexoes();
                             guiCliente.telaInicial();
                             break;
+                        case "403":
+                            ehAdmin = false;
+                            guiCliente.setIsAdmin(ehAdmin);
+                            guiCliente.telaPrincipal();
+                            break;
                         default:
                             guiCliente.telaPrincipal();
                             break;
@@ -244,6 +254,11 @@ public class AppCliente {
                             fecharConexoes();
                             guiCliente.telaInicial();
                             break;
+                        case "403":
+                            ehAdmin = false;
+                            guiCliente.setIsAdmin(ehAdmin);
+                            guiCliente.telaPrincipal();
+                            break;
                         default:
                             break;
                     }
@@ -269,6 +284,11 @@ public class AppCliente {
                             tokenAcesso = null;
                             fecharConexoes();
                             guiCliente.telaInicial();
+                            break;
+                        case "403":
+                            ehAdmin = false;
+                            guiCliente.setIsAdmin(ehAdmin);
+                            guiCliente.telaPrincipal();
                             break;
                         default:
                             guiCliente.irParaTelaUsuarios();
@@ -323,6 +343,11 @@ public class AppCliente {
                             fecharConexoes();
                             guiCliente.telaInicial();
                             break;
+                        case "403":
+                            ehAdmin = false;
+                            guiCliente.setIsAdmin(ehAdmin);
+                            guiCliente.telaPrincipal();
+                            break;
                         default:
                             break;
                     }
@@ -351,6 +376,11 @@ public class AppCliente {
                             fecharConexoes();
                             guiCliente.telaInicial();
                             break;
+                        case "403":
+                            ehAdmin = true;
+                            guiCliente.setIsAdmin(ehAdmin);
+                            guiCliente.telaPrincipal();
+                            break;
                         default:
                             break;
                     }
@@ -376,6 +406,11 @@ public class AppCliente {
                             tokenAcesso = null;
                             fecharConexoes();
                             guiCliente.telaInicial();
+                            break;
+                        case "403":
+                            ehAdmin = false;
+                            guiCliente.setIsAdmin(ehAdmin);
+                            guiCliente.telaPrincipal();
                             break;
                         default:
                             guiCliente.irParaTelaUsuarios();
@@ -529,7 +564,7 @@ public class AppCliente {
             enviarMensagem(resposta.getResposta());
         });
 
-        guiCliente.setSendEditarFilmeCallback((int id, String titulo, String diretor, int ano, ArrayList<Genre> generosSelecionados, String sinopse) -> {
+        guiCliente.setSendEditarFilmeCallback((int id, String titulo, String diretor, String ano, ArrayList<Genre> generosSelecionados, String sinopse) -> {
             if(tokenAcesso == null) {
                 SwingUtilities.invokeLater(() -> {
                     guiCliente.reportarErro("Você não está logado.");
