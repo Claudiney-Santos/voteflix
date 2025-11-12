@@ -444,6 +444,10 @@ public class ProcessamentoServidor {
             throw new Exception("Callback de validação de login não foi definido.");
         if (callbackOnLogin == null)
             throw new Exception("Callback de login não foi definido.");
+        if(!Validacao.ehValidoNomeUsuario(usuario))
+            throw ProtocoloException.erroCodigo(405);
+        else if(!Validacao.ehValidoSenhaUsuario(senha))
+            throw ProtocoloException.erroCodigo(405);
         User user = callbackValidateLogin.validateLogin(usuario, senha);
         if(user == null)
             throw ProtocoloException.erroCodigo(403);
