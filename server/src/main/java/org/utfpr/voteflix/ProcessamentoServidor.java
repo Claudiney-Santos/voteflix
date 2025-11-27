@@ -349,9 +349,9 @@ public class ProcessamentoServidor {
                     break;
                 case "ADMIN_EDITAR_USUARIO":
                     token = json.getString("token");
+                    id = json.getString("id");
+                    String senhaNova = json.getJSONObject("usuario").getString("senha");
                     try {
-                        id = json.getString("id");
-                        String senhaNova = json.getJSONObject("usuario").getString("senha");
                         processarAdminEditarUsuario(token, id, senhaNova);
                         protocoloRetorno = new ProtocoloRetorno(200);
                     } catch(ProtocoloException e) {
@@ -394,8 +394,8 @@ public class ProcessamentoServidor {
                     break;
                 case "ADMIN_EXCLUIR_USUARIO":
                     token = json.getString("token");
+                    id = json.getString("id");
                     try {
-                        id = json.getString("id");
                         processarAdminExcluirUsuario(token, id);
                         protocoloRetorno = new ProtocoloRetorno(200);
                     } catch(ProtocoloException e) {
