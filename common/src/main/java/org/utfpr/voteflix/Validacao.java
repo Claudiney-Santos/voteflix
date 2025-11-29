@@ -17,4 +17,27 @@ public class Validacao {
             && senhaUsuario.length() >= 3 && senhaUsuario.length() <= 20
             && senhaUsuario.matches("^[a-zA-Z0-9]+$");
     }
+
+    static public boolean ehValidoTituloFilme(String tituloFilme) {
+        return tituloFilme != null && !tituloFilme.isEmpty()
+            && tituloFilme.length() >= 3 && tituloFilme.length() <= 30;
+    }
+
+    static public boolean ehValidoAnoFilme(String anoFilme) {
+        return anoFilme != null && anoFilme.length() >= 3
+            && anoFilme.length() <= 4 && anoFilme.matches("^\\d{3,4}$");
+    }
+
+    static public boolean ehValidoDiretorFilme(String diretorFilme) {
+        return diretorFilme != null && !diretorFilme.isEmpty()
+            && diretorFilme.length() >= 3 && diretorFilme.length() <= 30;
+    }
+
+    static public boolean ehValidoGeneroFilme(String generoFilme) {
+        return Genre.fromDisplayName(generoFilme) != null;
+    }
+
+    static public boolean ehValidoSinopseFilme(String sinopseFilme) {
+        return sinopseFilme != null && sinopseFilme.length() <= 250;
+    }
 }

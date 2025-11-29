@@ -6,59 +6,96 @@ import java.util.ArrayList;
 
 public class GUICliente extends JFrame {
     protected OnPressedBotaoConectarServidor callbackConectarServidor;
-
     protected OnPressedBotaoDesconectarServidor callbackDesconectarServidor;
-
-    protected LoginCallback callbackLogin;
-    protected LogoutCallback callbackLogout;
     protected LogsCallback callbackLogs;
-    protected CriarContaCallback callbackCriarConta;
-    protected PegarDadosContaCallback callbackPegarDadosConta;
-    protected EditarSenhaCallback callbackEditarSenha;
-    protected ExcluirContaCallback callbackExcluirConta;
+
+    protected SendLoginCallback sendLoginCallback;
+    protected SendLogoutCallback sendLogoutCallback;
+    protected SendCriarFilmeCallback sendCriarFilmeCallback;
+    protected SendCriarUsuarioCallback sendCriarUsuarioCallback;
+    protected SendListarFilmesCallback sendListarFilmesCallback;
+    protected SendListarUsuariosCallback sendListarUsuariosCallback;
+    protected SendListarProprioUsuarioCallback sendListarProprioUsuarioCallback;
+    protected SendEditarFilmeCallback sendEditarFilmeCallback;
+    protected SendAdminEditarUsuario sendAdminEditarUsuario;
+    protected SendEditarProprioUsuarioCallback sendEditarProprioUsuarioCallback;
+    protected SendExcluirFilmeCallback sendExcluirFilmeCallback;
+    protected SendAdminExcluirUsuarioCallback sendAdminExcluirUsuarioCallback;
+    protected SendExcluirProprioUsuarioCallback sendExcluirProprioUsuarioCallback;
 
     protected JButton botaoLogout;
     protected JButton botaoDesconectar;
     protected JButton botaoVoltarTelaPrincipal;
 
-    interface OnPressedBotaoConectarServidor {
-        void onPressed(String endereco, int porta);
-    }
+    protected boolean isAdmin;
 
     interface OnClosedWindow {
         void onClosed();
+    }
+
+    interface OnPressedBotaoConectarServidor {
+        void onPressed(String endereco, int porta);
     }
 
     interface OnPressedBotaoDesconectarServidor {
         void onPressed();
     }
 
-    public interface LoginCallback {
-        void login(String usuario, String senha);
-    }
-
-    public interface LogoutCallback {
-        void logout();
-    }
-
     public interface LogsCallback {
         ArrayList<String> getLogs();
     }
 
-    public interface CriarContaCallback {
-        void criarConta(String usuario, String senha);
+
+    public interface SendLoginCallback {
+        void sendLogin(String usuario, String senha);
     }
 
-    public interface PegarDadosContaCallback {
-        void pegarDadosConta();
+    public interface SendLogoutCallback {
+        void sendLogout();
     }
 
-    public interface EditarSenhaCallback {
-        void editarSenha(String novaSenha);
+    public interface SendCriarFilmeCallback {
+        void sendCriarFilme(String titulo, String diretor, String ano, ArrayList<Genre> generos, String sinopse);
     }
 
-    public interface ExcluirContaCallback {
-        void excluirConta();
+    public interface SendCriarUsuarioCallback {
+        void sendCriarUsuario(String usuario, String senha);
+    }
+
+    public interface SendListarFilmesCallback {
+        void sendListarFilmes();
+    }
+
+    public interface SendListarUsuariosCallback {
+        void sendListarUsuarios();
+    }
+
+    public interface SendListarProprioUsuarioCallback {
+        void sendListarProprioUsuario();
+    }
+
+    public interface SendEditarFilmeCallback {
+        void sendEditarFilme(int movieId, String titulo, String diretor, String ano, ArrayList<Genre> generos, String sinopse);
+    }
+
+    public interface SendAdminEditarUsuario {
+        void sendAdminEditarUsuario(int userId, String novaSenha);
+    }
+
+    public interface SendEditarProprioUsuarioCallback {
+        void sendEditarProprioUsuario(String novaSenha);
+    }
+
+    public interface SendExcluirFilmeCallback {
+        void sendExcluirFilme(int movieId);
+    }
+
+    public interface SendAdminExcluirUsuarioCallback {
+        void sendAdminExcluir(int userId);
+    }
+
+    public interface SendExcluirProprioUsuarioCallback {
+        void sendExcluirProprioUsuario();
     }
 
     GUICliente() {
@@ -77,7 +114,7 @@ public class GUICliente extends JFrame {
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.QUESTION_MESSAGE);
             if (option == JOptionPane.YES_OPTION) {
-                callbackLogout.logout();
+                sendLogoutCallback.sendLogout();
             }
         });
 
@@ -99,6 +136,8 @@ public class GUICliente extends JFrame {
         botaoVoltarTelaPrincipal.addActionListener(e -> {
             telaPrincipal();
         });
+
+        isAdmin = false;
     }
 
     GUICliente(OnClosedWindow callbackClosedWindow) {
@@ -122,45 +161,80 @@ public class GUICliente extends JFrame {
         });
     }
 
-    public void setCallbackConectarServidor(OnPressedBotaoConectarServidor callback) {
-        this.callbackConectarServidor = callback;
+    public boolean getIsAdmin() {
+        return isAdmin;
     }
 
-    public OnPressedBotaoConectarServidor getCallbackConectarServidor() {
-        return this.callbackConectarServidor;
+    public void setIsAdmin(boolean isAdmin) {
+        this.isAdmin = isAdmin;
+    }
+
+
+    public void setCallbackConectarServidor(OnPressedBotaoConectarServidor callback) {
+        this.callbackConectarServidor = callback;
     }
 
     public void setCallbackDesconectarServidor(OnPressedBotaoDesconectarServidor callback) {
         this.callbackDesconectarServidor = callback;
     }
 
-    public void setCallbackLogin(LoginCallback callback) {
-        this.callbackLogin = callback;
-    }
-
-    public void setCallbackLogout(LogoutCallback callback) {
-        this.callbackLogout = callback;
-    }
-
     public void setCallbackLogs(LogsCallback callback) {
         this.callbackLogs = callback;
     }
 
-    public void setCallbackCriarConta(CriarContaCallback callback) {
-        this.callbackCriarConta = callback;
+
+    public void setSendLoginCallback(SendLoginCallback callback) {
+        this.sendLoginCallback = callback;
     }
 
-    public void setCallbackPegarDadosConta(PegarDadosContaCallback callback) {
-        this.callbackPegarDadosConta = callback;
+    public void setSendLogoutCallback(SendLogoutCallback callback) {
+        this.sendLogoutCallback = callback;
     }
 
-    public void setCallbackEditarSenha(EditarSenhaCallback callback) {
-        this.callbackEditarSenha = callback;
+    public void setSendCriarFilmeCallback(SendCriarFilmeCallback callback) {
+        this.sendCriarFilmeCallback = callback;
     }
 
-    public void setCallbackExcluirConta(ExcluirContaCallback callback) {
-        this.callbackExcluirConta = callback;
+    public void setSendCriarUsuarioCallback(SendCriarUsuarioCallback callback) {
+        this.sendCriarUsuarioCallback = callback;
     }
+
+    public void setSendListarFilmesCallback(SendListarFilmesCallback callback) {
+        this.sendListarFilmesCallback = callback;
+    }
+
+    public void setSendListarUsuariosCallback(SendListarUsuariosCallback callback) {
+        this.sendListarUsuariosCallback = callback;
+    }
+
+    public void setSendListarProprioUsuarioCallback(SendListarProprioUsuarioCallback callback) {
+        this.sendListarProprioUsuarioCallback = callback;
+    }
+
+    public void setSendEditarFilmeCallback(SendEditarFilmeCallback callback) {
+        this.sendEditarFilmeCallback = callback;
+    }
+
+    public void setSendAdminEditarUsuario(SendAdminEditarUsuario callback) {
+        this.sendAdminEditarUsuario = callback;
+    }
+
+    public void setSendEditarProprioUsuarioCallback(SendEditarProprioUsuarioCallback callback) {
+        this.sendEditarProprioUsuarioCallback = callback;
+    }
+
+    public void setSendExcluirFilmeCallback(SendExcluirFilmeCallback callback) {
+        this.sendExcluirFilmeCallback = callback;
+    }
+
+    public void setSendAdminExcluirUsuarioCallback(SendAdminExcluirUsuarioCallback callback) {
+        this.sendAdminExcluirUsuarioCallback = callback;
+    }
+
+    public void setSendExcluirProprioUsuarioCallback(SendExcluirProprioUsuarioCallback callback) {
+        this.sendExcluirProprioUsuarioCallback = callback;
+    }
+
 
     public void telaConectarServidor() {
         JPanel painelConectarServidor = new JPanel();
@@ -258,7 +332,7 @@ public class GUICliente extends JFrame {
                 reportarErro("Senha deve ter entre 3 e 20 caracteres e deve conter somente letras e números.");
                 return;
             }
-            callbackCriarConta.criarConta(usuario, senha);
+            sendCriarUsuarioCallback.sendCriarUsuario(usuario, senha);
         });
 
         painelCriarConta.add(botaoVoltar);
@@ -298,7 +372,7 @@ public class GUICliente extends JFrame {
                 reportarErro("Senha deve ter entre 3 e 20 caracteres e deve conter somente letras e números.");
                 return;
             }
-            callbackLogin.login(usuario, senha);
+            sendLoginCallback.sendLogin(usuario, senha);
         });
 
         painelLogin.add(botaoVoltar);
@@ -323,12 +397,26 @@ public class GUICliente extends JFrame {
 
         JButton botaoConta = new JButton("Conta");
         botaoConta.addActionListener(e -> {
-            callbackPegarDadosConta.pegarDadosConta();
+            sendListarProprioUsuarioCallback.sendListarProprioUsuario();
+        });
+
+        JButton botaoFilmes = new JButton("Filmes");
+        botaoFilmes.addActionListener(e -> {
+            irParaTelaFilmes();
+        });
+
+        JButton botaoUsuarios = new JButton("Usuários");
+        botaoUsuarios.addActionListener(e -> {
+            irParaTelaUsuarios();
         });
 
         painelPrincipal.add(botaoTelaLogs);
         painelPrincipal.add(botaoLogout);
         painelPrincipal.add(botaoConta);
+        painelPrincipal.add(botaoFilmes);
+
+        if(isAdmin)
+            painelPrincipal.add(botaoUsuarios);
 
         this.setContentPane(painelPrincipal);
         this.repaint();
@@ -350,7 +438,7 @@ public class GUICliente extends JFrame {
                     return;
                 }
 
-                callbackEditarSenha.editarSenha(novaSenha);
+                sendEditarProprioUsuarioCallback.sendEditarProprioUsuario(novaSenha);
             }
         });
 
@@ -363,16 +451,414 @@ public class GUICliente extends JFrame {
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.WARNING_MESSAGE);
             if (option == JOptionPane.YES_OPTION) {
-                callbackExcluirConta.excluirConta();
+                sendExcluirProprioUsuarioCallback.sendExcluirProprioUsuario();
             }
         });
 
         painelConta.add(botaoVoltarTelaPrincipal);
         painelConta.add(labelUsuario);
         painelConta.add(botaoMudarSenha);
-        painelConta.add(botaoExcluirConta);
+        if(!isAdmin)
+            painelConta.add(botaoExcluirConta);
 
         this.setContentPane(painelConta);
+        this.repaint();
+        this.revalidate();
+    }
+
+    public void irParaTelaUsuarios() {
+        if(sendListarUsuariosCallback == null) {
+            reportarErro("Callback de listar usuários não está definido.");
+            return;
+        }
+        sendListarUsuariosCallback.sendListarUsuarios();
+    }
+
+    void telaUsuarios(ArrayList<User> usuarios) {
+        JPanel painelUsuarios = new JPanel();
+
+        if(!isAdmin) {
+            reportarErro("Acesso negado. Apenas administradores podem acessar a tela de usuários.");
+            return;
+        }
+
+        JButton botaoMudarSenhaUsuario = new JButton("Mudar Senha");
+        botaoMudarSenhaUsuario.setEnabled(false);
+
+        JButton botaoExcluirUsuario = new JButton("Excluir Usuário");
+        botaoExcluirUsuario.setEnabled(false);
+
+        ButtonGroup grupoUsuarios = new ButtonGroup();
+
+        painelUsuarios.add(botaoVoltarTelaPrincipal);
+        painelUsuarios.add(botaoMudarSenhaUsuario);
+        painelUsuarios.add(botaoExcluirUsuario);
+
+        ActionListener listenerSelecaoUsuario = e -> {
+            User usuario = usuarios.get(Integer.parseInt(e.getActionCommand()));
+            if(usuario.funcao.equals("admin")) {
+                botaoMudarSenhaUsuario.setEnabled(true);
+                botaoExcluirUsuario.setEnabled(false);
+            } else {
+                botaoMudarSenhaUsuario.setEnabled(true);
+                botaoExcluirUsuario.setEnabled(true);
+            }
+        };
+
+        JPanel listaUsuariosPanel = new JPanel();
+        listaUsuariosPanel.setLayout(new BoxLayout(listaUsuariosPanel, BoxLayout.Y_AXIS));
+
+        JScrollPane scrollPane = new JScrollPane(listaUsuariosPanel);
+        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
+        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+
+        for(int i = 0; i < usuarios.size(); i++) {
+            User usuario = usuarios.get(i);
+            JRadioButton botaoUsuario = new JRadioButton("ID: " + usuario.getId() + " | Usuário: " + usuario.getUsername());
+            botaoUsuario.setActionCommand(String.valueOf(i));
+            botaoUsuario.addActionListener(listenerSelecaoUsuario);
+            grupoUsuarios.add(botaoUsuario);
+            listaUsuariosPanel.add(botaoUsuario);
+            System.out.println("Adicionado botão para usuário: " + usuario.getUsername());
+        }
+        System.out.println("Quantidade de usuários adicionados: " + usuarios.size());
+
+        botaoMudarSenhaUsuario.addActionListener(e -> {
+            ButtonModel usuarioSelecionadoBtn = grupoUsuarios.getSelection();
+            User usuarioSelecionado = usuarios.get(Integer.parseInt(usuarioSelecionadoBtn.getActionCommand()));
+
+            String novaSenha = JOptionPane.showInputDialog(this, "Digite a nova senha para o usuário " + usuarioSelecionado.getUsername() + ":", "Mudar Senha do Usuário", JOptionPane.PLAIN_MESSAGE);  
+
+            if(!Validacao.ehValidoSenhaUsuario(novaSenha)) {
+                reportarErro("Senha deve ter entre 3 e 20 caracteres e deve conter somente letras e números.");
+                return;
+            }
+
+            sendAdminEditarUsuario.sendAdminEditarUsuario(usuarioSelecionado.getId(), novaSenha);
+        });
+
+        botaoExcluirUsuario.addActionListener(e -> {
+            ButtonModel usuarioSelecionadoBtn = grupoUsuarios.getSelection();
+            User usuarioSelecionado = usuarios.get(Integer.parseInt(usuarioSelecionadoBtn.getActionCommand()));
+
+            int option = JOptionPane.showConfirmDialog(
+                this,
+                "Tem certeza de que deseja excluir o usuário " + usuarioSelecionado.getUsername() + "? Esta ação é irreversível.",
+                "Confirmação",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+            if (option == JOptionPane.YES_OPTION) {
+                sendAdminExcluirUsuarioCallback.sendAdminExcluir(usuarioSelecionado.getId());
+            }
+        });
+
+        JSplitPane gui = new JSplitPane(JSplitPane.VERTICAL_SPLIT, painelUsuarios, scrollPane);
+
+        this.setContentPane(gui);
+        this.repaint();
+        this.revalidate();
+    }
+
+    void irParaTelaFilmes() {
+        if(sendListarFilmesCallback == null) {
+            reportarErro("Callback de listar filmes não está definido.");
+            return;
+        }
+        sendListarFilmesCallback.sendListarFilmes();
+    }
+
+    void telaFilmes(ArrayList<Movie> filmes) {
+        JSplitPane painelFilmes = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
+
+        JPanel painelBotoes = new JPanel();
+
+        JButton botaoAdicionarFilme = new JButton("Adicionar Filme");
+        botaoAdicionarFilme.addActionListener(e -> {
+            telaAdicionarFilme();
+        });
+
+        painelBotoes.add(botaoVoltarTelaPrincipal);
+
+        if(isAdmin)
+            painelBotoes.add(botaoAdicionarFilme);
+
+        JScrollPane scrollPaneFilmes = new JScrollPane();
+        JPanel listaFilmesPanel = new JPanel();
+        listaFilmesPanel.setLayout(new BoxLayout(listaFilmesPanel, BoxLayout.Y_AXIS));
+        listaFilmesPanel.setMaximumSize(new java.awt.Dimension(600, Integer.MAX_VALUE));
+        scrollPaneFilmes.setViewportView(listaFilmesPanel);
+        scrollPaneFilmes.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
+        scrollPaneFilmes.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+
+        for(Movie filme : filmes) {
+            String ano = Integer.toString(filme.getYear());
+            while(ano.length() < 3) {
+                ano = "0" + ano;
+            }
+            JButton filmeBotao = new JButton(filme.getTitle() + " (" + ano + ") - Diretor: " + filme.getDirector());
+            filmeBotao.setHorizontalAlignment(SwingConstants.LEFT);
+            ArrayList<Genre> generos = filme.getGenres();
+            String generosStr = "";
+            for(int i = 0; i < generos.size(); i++) {
+                generosStr += generos.get(i).getDisplayName();
+                if(i < generos.size() - 1) {
+                    generosStr += ", ";
+                }
+            }
+            filmeBotao.setToolTipText("<html><b>Gêneros:</b> " + generosStr + "<br><b>Sinopse:</b> " + filme.getSynopsis() + "</html>");
+            filmeBotao.addActionListener(e -> {
+                telaFilmeEscolhido(filme);
+            });
+            filmeBotao.setPreferredSize(new java.awt.Dimension(600, 40));
+            listaFilmesPanel.add(filmeBotao);
+        }
+
+        painelFilmes.setTopComponent(painelBotoes);
+        painelFilmes.setBottomComponent(scrollPaneFilmes);
+
+        this.setContentPane(painelFilmes);
+        this.repaint();
+        this.revalidate();
+    }
+
+    void telaAdicionarFilme() {
+        JPanel painelAdicionarFilme = new JPanel();
+        painelAdicionarFilme.setLayout(new BoxLayout(painelAdicionarFilme, BoxLayout.Y_AXIS));
+
+        JButton botaoVoltar = new JButton("Voltar");
+        botaoVoltar.addActionListener(e -> {
+            sendListarFilmesCallback.sendListarFilmes();
+        });
+
+        JLabel labelTitulo = new JLabel("Título: ");
+        JTextField campoTitulo = new JTextField(20);
+        JLabel labelDiretor = new JLabel("Diretor: ");
+        JTextField campoDiretor = new JTextField(20);
+        JLabel labelAno = new JLabel("Ano: ");
+        JTextField campoAno = new JTextField(10);
+        JLabel labelGeneros = new JLabel("Gêneros:");
+
+        ArrayList<JCheckBox> campoGeneros = new ArrayList<>();
+
+        for(Genre genero : Genre.values()) {
+            JCheckBox checkBoxGenero = new JCheckBox(genero.getDisplayName());
+            campoGeneros.add(checkBoxGenero);
+        }
+
+        JLabel labelSinopse = new JLabel("Sinopse: ");
+        JTextArea campoSinopse = new JTextArea(5, 20);
+        JScrollPane scrollSinopse = new JScrollPane(campoSinopse);
+        campoSinopse.setLineWrap(true);
+        campoSinopse.setWrapStyleWord(true);
+        campoSinopse.setPreferredSize(new java.awt.Dimension(400, 100));
+
+        JButton botaoEnviar = new JButton("Adicionar Filme");
+
+        botaoEnviar.addActionListener(e -> {
+            if(!Validacao.ehValidoTituloFilme(campoTitulo.getText())) {
+                reportarErro("Título do filme deve ter entre 3 e 30 caracteres.");
+                return;
+            } else if(!Validacao.ehValidoDiretorFilme(campoDiretor.getText())) {
+                reportarErro("Nome do diretor deve ter entre 3 e 30 caracteres.");
+                return;
+            } else if(!Validacao.ehValidoAnoFilme(campoAno.getText())) {
+                reportarErro("Ano do filme deve ter entre 3 e 4 digitos.");
+                return;
+            } else if(!Validacao.ehValidoSinopseFilme(campoSinopse.getText())) {
+                reportarErro("Sinopse do filme deve ter entre 0 e 250 caracteres.");
+                return;
+            }
+            String titulo = campoTitulo.getText();
+            String diretor = campoDiretor.getText();
+            String ano = campoAno.getText();
+            ArrayList<Genre> generosSelecionados = new ArrayList<>();
+            for(JCheckBox checkBoxGenero : campoGeneros) {
+                if(checkBoxGenero.isSelected()) {
+                    generosSelecionados.add(Genre.fromDisplayName(checkBoxGenero.getText()));
+                }
+            }
+            String sinopse = campoSinopse.getText();
+
+            sendCriarFilmeCallback.sendCriarFilme(titulo, diretor, ano, generosSelecionados, sinopse);
+        });
+
+        painelAdicionarFilme.add(botaoVoltar);
+        painelAdicionarFilme.add(labelTitulo);
+        painelAdicionarFilme.add(campoTitulo);
+        painelAdicionarFilme.add(labelDiretor);
+        painelAdicionarFilme.add(campoDiretor);
+        painelAdicionarFilme.add(labelAno);
+        painelAdicionarFilme.add(campoAno);
+        painelAdicionarFilme.add(labelGeneros);
+        for(JCheckBox checkBoxGenero : campoGeneros) {
+            painelAdicionarFilme.add(checkBoxGenero);
+        }
+        painelAdicionarFilme.add(labelSinopse);
+        painelAdicionarFilme.add(scrollSinopse);
+        painelAdicionarFilme.add(botaoEnviar);
+
+        this.setContentPane(painelAdicionarFilme);
+        this.repaint();
+        this.revalidate();
+    }
+
+    void telaFilmeEscolhido(Movie filme) {
+        JPanel painelFilmeEscolhido = new JPanel();
+        painelFilmeEscolhido.setLayout(new BoxLayout(painelFilmeEscolhido, BoxLayout.Y_AXIS));
+
+        JButton botaoVoltar = new JButton("Voltar");
+        botaoVoltar.addActionListener(e -> {
+            sendListarFilmesCallback.sendListarFilmes();
+        });
+
+        JButton botaoEditarFilme = new JButton("Editar Filme");
+        botaoEditarFilme.addActionListener(e -> {
+            telaEditarFilme(filme);
+        });
+
+        JButton botaoExcluirFilme = new JButton("Excluir Filme");
+        botaoExcluirFilme.addActionListener(e -> {
+            int option = JOptionPane.showConfirmDialog(
+                this,
+                "Tem certeza de que deseja excluir o filme \"" + filme.getTitle() + "\"? Esta ação é irreversível.",
+                "Confirmação",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+            if (option == JOptionPane.YES_OPTION)
+                sendExcluirFilmeCallback.sendExcluirFilme(filme.getId());
+        });
+
+        String generosStr = "";
+        ArrayList<Genre> generos = filme.getGenres();
+        for(int i = 0; i < generos.size(); i++) {
+            generosStr += generos.get(i).getDisplayName();
+            if(i < generos.size() - 1) {
+                generosStr += ", ";
+            }
+        }
+
+        String ano = Integer.toString(filme.getYear());
+        while(ano.length() < 3) {
+            ano = "0" + ano;
+        }
+
+        JLabel labelTitulo = new JLabel("Título: " + filme.getTitle());
+        JLabel labelDiretor = new JLabel("Diretor: " + filme.getDirector());
+        JLabel labelAno = new JLabel("Ano: " + ano);
+        JLabel labelGeneros = new JLabel("Gêneros: " + generosStr);
+        JLabel labelNotaMedia = new JLabel("Nota Média: " + filme.getAverageRating());
+        JLabel labelQntReviews = new JLabel("Quantidade de Reviews: " + filme.getVoteCount());
+        JLabel labelSinopse = new JLabel("Sinopse:");
+        JTextArea areaSinopse = new JTextArea(filme.getSynopsis());
+        areaSinopse.setEditable(false);
+        areaSinopse.setLineWrap(true);
+        areaSinopse.setWrapStyleWord(true);
+        JScrollPane scrollSinopse = new JScrollPane(areaSinopse);
+
+        painelFilmeEscolhido.add(botaoVoltar);
+        if(isAdmin) {
+            painelFilmeEscolhido.add(botaoEditarFilme);
+            painelFilmeEscolhido.add(botaoExcluirFilme);
+        }
+        painelFilmeEscolhido.add(labelTitulo);
+        painelFilmeEscolhido.add(labelDiretor);
+        painelFilmeEscolhido.add(labelAno);
+        painelFilmeEscolhido.add(labelGeneros);
+        painelFilmeEscolhido.add(labelNotaMedia);
+        painelFilmeEscolhido.add(labelQntReviews);
+        painelFilmeEscolhido.add(labelSinopse);
+        painelFilmeEscolhido.add(scrollSinopse);
+
+        this.setContentPane(painelFilmeEscolhido);
+        this.repaint();
+        this.revalidate();
+    }
+
+    void telaEditarFilme(Movie filme) {
+        JPanel painelEditarFilme = new JPanel();
+        painelEditarFilme.setLayout(new BoxLayout(painelEditarFilme, BoxLayout.Y_AXIS));
+
+        JButton botaoVoltar = new JButton("Voltar");
+        botaoVoltar.addActionListener(e -> {
+            telaFilmeEscolhido(filme);
+        });
+
+        String anoStr = Integer.toString(filme.getYear());
+        while(anoStr.length() < 3) {
+            anoStr = "0" + anoStr;
+        }
+
+        JLabel labelTitulo = new JLabel("Título: ");
+        JTextField campoTitulo = new JTextField(filme.getTitle(), 20);
+        JLabel labelDiretor = new JLabel("Diretor: ");
+        JTextField campoDiretor = new JTextField(filme.getDirector(), 20);
+        JLabel labelAno = new JLabel("Ano: ");
+        JTextField campoAno = new JTextField(anoStr, 10);
+        JLabel labelGeneros = new JLabel("Gêneros:");
+        ArrayList<JCheckBox> campoGeneros = new ArrayList<>();
+
+        for(Genre genero : Genre.values()) {
+            JCheckBox checkBoxGenero = new JCheckBox(genero.getDisplayName());
+            if(filme.getGenres().contains(genero)) {
+                checkBoxGenero.setSelected(true);
+            }
+            campoGeneros.add(checkBoxGenero);
+        }
+
+        JLabel labelSinopse = new JLabel("Sinopse: ");
+        JTextArea campoSinopse = new JTextArea(filme.getSynopsis(), 5, 20);
+        campoSinopse.setLineWrap(true);
+        campoSinopse.setWrapStyleWord(true);
+        campoSinopse.setPreferredSize(new java.awt.Dimension(400, 100));
+        JScrollPane scrollSinopse = new JScrollPane(campoSinopse);
+
+        JButton botaoEnviar = new JButton("Salvar Alterações");
+        botaoEnviar.addActionListener(e -> {
+            if(!Validacao.ehValidoTituloFilme(campoTitulo.getText())) {
+                reportarErro("Título do filme deve ter entre 3 e 30 caracteres.");
+                return;
+            } else if(!Validacao.ehValidoDiretorFilme(campoDiretor.getText())) {
+                reportarErro("Nome do diretor deve ter entre 3 e 30 caracteres.");
+                return;
+            } else if(!Validacao.ehValidoAnoFilme(campoAno.getText())) {
+                reportarErro("Ano do filme deve ser um número entre 100 e o 9999.");
+                return;
+            } else if(!Validacao.ehValidoSinopseFilme(campoSinopse.getText())) {
+                reportarErro("Sinopse do filme deve ter entre 0 e 250 caracteres.");
+                return;
+            }
+            String titulo = campoTitulo.getText();
+            String diretor = campoDiretor.getText();
+            String ano = campoAno.getText();
+            ArrayList<Genre> generosSelecionados = new ArrayList<>();
+            for(JCheckBox checkBoxGenero : campoGeneros) {
+                if(checkBoxGenero.isSelected()) {
+                    generosSelecionados.add(Genre.fromDisplayName(checkBoxGenero.getText()));
+                }
+            }
+            String sinopse = campoSinopse.getText();
+
+            sendEditarFilmeCallback.sendEditarFilme(filme.getId(), titulo, diretor, ano, generosSelecionados, sinopse);
+        });
+
+
+        painelEditarFilme.add(botaoVoltar);
+        painelEditarFilme.add(labelTitulo);
+        painelEditarFilme.add(campoTitulo);
+        painelEditarFilme.add(labelDiretor);
+        painelEditarFilme.add(campoDiretor);
+        painelEditarFilme.add(labelAno);
+        painelEditarFilme.add(campoAno);
+        painelEditarFilme.add(labelGeneros);
+        for(JCheckBox checkBoxGenero : campoGeneros) {
+            painelEditarFilme.add(checkBoxGenero);
+        }
+        painelEditarFilme.add(labelSinopse);
+        painelEditarFilme.add(scrollSinopse);
+        painelEditarFilme.add(botaoEnviar);
+
+
+        this.setContentPane(painelEditarFilme);
         this.repaint();
         this.revalidate();
     }
@@ -392,6 +878,8 @@ public class GUICliente extends JFrame {
 
         JTextArea areaLogs = new JTextArea(20, 50);
         areaLogs.setEditable(false);
+        areaLogs.setLineWrap(true);
+        areaLogs.setWrapStyleWord(true);
         StringBuilder conteudoLogs = new StringBuilder();
         for(String log : logs) {
             conteudoLogs.append(log).append("\n");
