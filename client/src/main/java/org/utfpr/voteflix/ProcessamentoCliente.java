@@ -142,7 +142,8 @@ public class ProcessamentoCliente {
 
     public void processar(String mensagem, String resposta) throws JSONException {
         JSONObject respostaJson = new JSONObject(resposta);
-        String operacao = extrairOperacao(mensagem);
+        // String operacao = extrairOperacao(mensagem);
+        String operacao = TratarRequisicao.getOperacao(mensagem);
 
         if(operacao == null)
             throw new JSONException("Erro: Servidor retornou resposta inválida.");
