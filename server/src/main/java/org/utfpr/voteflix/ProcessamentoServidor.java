@@ -25,19 +25,19 @@ public class ProcessamentoServidor {
     protected CallbackExcluirProprioUsuario callbackExcluirProprioUsuario;
 
     public interface CallbackOnLogin {
-        String onLogin(User user) throws Exception;
+        String onLogin(User user, String clientIp) throws Exception;
     }
 
     public interface CallbackOnLogout {
-        void onLogout(String token) throws Exception;
+        void onLogout(String token, String clientIp) throws Exception;
     }
 
     public interface CallbackValidateLogin {
-        User validateLogin(String username, String password) throws Exception;
+        User validateLogin(String username, String password, String clientIp) throws Exception;
     }
 
     public interface CallbackValidateLogout {
-        void validateLogout(String token) throws Exception;
+        void validateLogout(String token, String clientIp) throws Exception;
     }
 
     public interface CallbackCriarFilme {
@@ -162,7 +162,7 @@ public class ProcessamentoServidor {
         this.callbackExcluirProprioUsuario = callback;
     }
 
-    public synchronized RespostaProcessamento processarMensagem(String mensagem) {
+    public synchronized RespostaProcessamento processarMensagem(String mensagem, String clienteIp) {
         RespostaProcessamento resposta = new RespostaProcessamento();
         JSONObject respostaJson = new JSONObject();
         ProtocoloRetorno protocoloRetorno = new ProtocoloRetorno(500);
@@ -174,7 +174,7 @@ public class ProcessamentoServidor {
                     String usuario = json.getString("usuario");
                     String senha = json.getString("senha");
                     try {
-                        String token = processarLogin(usuario, senha);
+                        String token = processarLogin(usuario, senha, clienteIp);
                         respostaJson.put("token", token);
                         protocoloRetorno = new ProtocoloRetorno(200);
                     } catch(ProtocoloException e) {
@@ -187,7 +187,7 @@ public class ProcessamentoServidor {
                 case "LOGOUT":
                     String token = json.getString("token");
                     try {
-                        processarLogout(token);
+                        processarLogout(token, clienteIp);
                         protocoloRetorno = new ProtocoloRetorno(200);
                         deveFecharConexao = true;
                     } catch(ProtocoloException e) {
@@ -439,7 +439,7 @@ public class ProcessamentoServidor {
         return resposta;
     }
 
-    protected String processarLogin(String usuario, String senha) throws Exception {
+    protected String processarLogin(String usuario, String senha, String clienteIp) throws Exception {
         if (callbackValidateLogin == null)
             throw new Exception("Callback de validação de login não foi definido.");
         if (callbackOnLogin == null)
@@ -448,20 +448,20 @@ public class ProcessamentoServidor {
             throw ProtocoloException.erroCodigo(405);
         else if(!Validacao.ehValidoSenhaUsuario(senha))
             throw ProtocoloException.erroCodigo(405);
-        User user = callbackValidateLogin.validateLogin(usuario, senha);
+        User user = callbackValidateLogin.validateLogin(usuario, senha, clienteIp);
         if(user == null)
             throw ProtocoloException.erroCodigo(403);
-        String token = callbackOnLogin.onLogin(user);
+        String token = callbackOnLogin.onLogin(user, clienteIp);
         return token;
     }
 
-    protected void processarLogout(String token) throws Exception {
+    protected void processarLogout(String token, String clienteIp) throws Exception {
         if (callbackValidateLogout == null)
             throw new Exception("Callback de validação de logout não foi definido.");
         if (callbackOnLogout == null)
             throw new Exception("Callback de logout não foi definido.");
-        callbackValidateLogout.validateLogout(token);
-        callbackOnLogout.onLogout(token);
+        callbackValidateLogout.validateLogout(token, clienteIp);
+        callbackOnLogout.onLogout(token, clienteIp);
     }
 
     protected void processarCriarFilme(String token, String titulo, String ano, String diretor, String sinopse, ArrayList<String> generos) throws Exception {

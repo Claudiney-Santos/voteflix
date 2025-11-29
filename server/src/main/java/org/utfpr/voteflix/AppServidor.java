@@ -5,6 +5,10 @@ import java.net.*;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
 
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
@@ -19,13 +23,13 @@ public class AppServidor extends SwingWorker<Void, Void> {
     static protected ProcessamentoServidor processamentoServidor;
 
     static protected List<String> logs;
-    static protected List<String> usuariosConectados;
+    static protected Map<String, Set<String>> tokenIps;
 
     protected ServerSocket serverSocket;
 
     static public void main(String[] args) {
         logs = Collections.synchronizedList(new ArrayList<String>());
-        usuariosConectados = Collections.synchronizedList(new ArrayList<String>());
+        tokenIps = Collections.synchronizedMap(new HashMap<String, Set<String>>());
 
         try(Connection connection = DatabaseManager.initializeDatabase()) {
             if (connection != null) {
@@ -52,16 +56,17 @@ public class AppServidor extends SwingWorker<Void, Void> {
         });
         guiServidor.setCallbackMostrarUsuarios(() -> {
             StringBuilder usuarios = new StringBuilder();
-            if(usuariosConectados.isEmpty()) {
+            if(tokenIps.isEmpty()) {
                 usuarios.append("Nenhum usuário conectado.");
             } else {
-                for(String token : usuariosConectados) {
+                for(String token : tokenIps.keySet()) {
                     try {
                         Claims claims = validarToken(token);
                         String username = (String) claims.get("username");
                         int id = claims.get("id", Integer.class);
                         String funcao = (String) claims.get("funcao");
-                        usuarios.append("Usuário: " + username + " (id: " + id + ", funcao: " + funcao + ")\n");
+                        Set<String> ips = tokenIps.get(token);
+                        usuarios.append("Usuário: " + username + " (id: " + id + ", funcao: " + funcao + ", ips: " + ips + ")\n");
                     } catch (Exception e) { }
                 }
             }
@@ -69,10 +74,10 @@ public class AppServidor extends SwingWorker<Void, Void> {
         });
 
         processamentoServidor = new ProcessamentoServidor();
-        processamentoServidor.setCallbackValidateLogin((username, password) -> {
+        processamentoServidor.setCallbackValidateLogin((username, password, clientIp) -> {
             return DatabaseManager.validateUserCredentials(username, password);
         });
-        processamentoServidor.setCallbackOnLogin(user -> {
+        processamentoServidor.setCallbackOnLogin((user, clientIp) -> {
             String token = pegarToken(user);
             if(token == null)
                 token = JWTUtil.generateToken(user);
@@ -82,12 +87,18 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 String usuario = (String) claims.get("username");
                 String funcao = (String) claims.get("funcao");
                 String mensagem;
-                if(usuariosConectados.contains(token))
-                    mensagem = usuario + " (id: " + id + ", funcao: " + funcao + ") tentou logar, mas já estava logado.";
-                else {
-                    mensagem = "Usuário " + usuario + " (id: " + id + ", funcao: " + funcao + ") logou com sucesso.";
-                    usuariosConectados.add(token);
+
+                if(tokenIps.containsKey(token)) {
+                    Set<String> ips = tokenIps.get(token);
+                    ips.add(clientIp);
+                    mensagem = usuario + " (id: " + id + ", funcao: " + funcao + ") relogou a partir do ip " + clientIp;
+                } else {
+                    Set<String> ips = Collections.synchronizedSet(new HashSet<String>());
+                    ips.add(clientIp);
+                    tokenIps.put(token, ips);
+                    mensagem = "Usuário " + usuario + " (id: " + id + ", funcao: " + funcao + ") logou com sucesso a partir de " + clientIp;
                 }
+
                 SwingUtilities.invokeLater(() -> {
                     adicionarAoLog(mensagem);
                 });
@@ -98,10 +109,10 @@ public class AppServidor extends SwingWorker<Void, Void> {
             }
             return token;
         });
-        processamentoServidor.setCallbackValidateLogout(token -> {
+        processamentoServidor.setCallbackValidateLogout((token, clientIp) -> {
             try {
                 validarToken(token);
-                if(!usuariosConectados.contains(token))
+                if(!tokenIps.containsKey(token))
                     throw ProtocoloException.erroCodigo(404);
             } catch (ProtocoloException e) {
                 throw e;
@@ -110,7 +121,7 @@ public class AppServidor extends SwingWorker<Void, Void> {
             }
 
         });
-        processamentoServidor.setCallbackOnLogout(token -> {
+        processamentoServidor.setCallbackOnLogout((token, clientIp) -> {
             try {
                 Claims claims = validarToken(token);
                 if(claims == null)
@@ -119,9 +130,14 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 String id = claims.get("id").toString();
                 String funcao = (String) claims.get("funcao");
                 SwingUtilities.invokeLater(() -> {
-                    adicionarAoLog("Usuário " + username + " (id: " + id + ", funcao: " + funcao + ") deslogou com sucesso.");
+                    adicionarAoLog("Usuário " + username + " (id: " + id + ", funcao: " + funcao + ", ip: " + clientIp + ") deslogou com sucesso.");
                 });
-                usuariosConectados.remove(token);
+                if(tokenIps.containsKey(token)) {
+                    Set<String> ips = tokenIps.get(token);
+                    ips.remove(clientIp);
+                    if(ips.isEmpty())
+                        tokenIps.remove(token);
+                }
             } catch (Exception e) {
                 SwingUtilities.invokeLater(() -> {
                     reportarErro("Erro ao realizar logout: " + e.getMessage());
@@ -290,8 +306,9 @@ public class AppServidor extends SwingWorker<Void, Void> {
                     throw ProtocoloException.erroCodigo(404);
                 DatabaseManager.removeUser(idUsuario);
                 String tokenUsuario = pegarToken(idUsuario);
-                if(tokenUsuario != null)
-                    usuariosConectados.remove(tokenUsuario);
+                if(tokenUsuario != null) {
+                    tokenIps.remove(tokenUsuario);
+                }
                 SwingUtilities.invokeLater(() -> {
                     adicionarAoLog("Usuário com id " + idUsuario + " excluído com sucesso pelo admin.");
                 });
@@ -312,7 +329,7 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 if(funcao.equals("admin"))
                     throw ProtocoloException.erroCodigo(403);
                 DatabaseManager.removeUser(id);
-                usuariosConectados.remove(token);
+                tokenIps.remove(token);
                 SwingUtilities.invokeLater(() -> {
                     adicionarAoLog("Usuário " + username + " excluiu sua conta com sucesso.");
                 });
@@ -344,7 +361,7 @@ public class AppServidor extends SwingWorker<Void, Void> {
     static public String pegarToken(User user) {
         String username = user.getUsername();
         int id = user.getId();
-        for(String token : usuariosConectados) {
+        for(String token : tokenIps.keySet()) {
             try {
                 Claims claims = validarToken(token);
                 if(claims == null)
@@ -354,14 +371,14 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 if(username.equals(username_) && id == id_)
                     return token;
             } catch (Exception e) {
-                usuariosConectados.remove(token);
+                tokenIps.remove(token);
             }
         }
         return null;
     }
 
     static public String pegarToken(int idUsuario) {
-        for(String token : usuariosConectados) {
+        for(String token : tokenIps.keySet()) {
             try {
                 Claims claims = validarToken(token);
                 if(claims == null)
@@ -370,10 +387,30 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 if(idUsuario == id_)
                     return token;
             } catch (Exception e) {
-                usuariosConectados.remove(token);
+                tokenIps.remove(token);
             }
         }
         return null;
+    }
+
+    static public String pegarToken(String clienteIp) {
+        for(String token : tokenIps.keySet()) {
+            Set<String> ips = tokenIps.get(token);
+            if(ips.contains(clienteIp))
+                return token;
+        }
+        return null;
+    }
+
+    static public void desvincularIp(String ip) {
+        for(String token : tokenIps.keySet()) {
+            Set<String> ips = tokenIps.get(token);
+            if(!ips.contains(ip))
+                continue;
+            ips.remove(ip);
+            if(ips.isEmpty())
+                tokenIps.remove(token);
+        }
     }
 
     static public Claims validarToken(String token) throws ProtocoloException {
@@ -400,8 +437,9 @@ public class AppServidor extends SwingWorker<Void, Void> {
             while (true) {
                 Socket clientSocket = serverSocket.accept();
                 TCPServidor socket = new TCPServidor(clientSocket);
+                String ip = clientSocket.getRemoteSocketAddress().toString();
                 socket.setOnMessageReceived(message -> {
-                    RespostaProcessamento resposta = processamentoServidor.processarMensagem(message);
+                    RespostaProcessamento resposta = processamentoServidor.processarMensagem(message, ip);
                     SwingUtilities.invokeLater(new Runnable() {
                         public void run() {
                             adicionarAoLog("Recebeu: " + message);
@@ -411,6 +449,10 @@ public class AppServidor extends SwingWorker<Void, Void> {
                         }
                     });
                     return resposta;
+                });
+                socket.setOnSocketClosed(() -> {
+                    desvincularIp(ip);
+                    System.out.println("Cliente desconectado: " + clientSocket.getRemoteSocketAddress());
                 });
                 socket.start();
                 System.out.println("Novo cliente conectado: " + clientSocket.getRemoteSocketAddress());
