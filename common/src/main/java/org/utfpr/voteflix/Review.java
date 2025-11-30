@@ -1,8 +1,8 @@
 package org.utfpr.voteflix;
 
 public class Review {
+    protected int id;
     protected int movieId;
-    protected int userId;
     protected String username;
     protected double rating;
     protected String title;
@@ -10,9 +10,9 @@ public class Review {
     protected String date;
     protected boolean wasEdited;
 
-    public Review(int movieId, int userId, String username, double rating, String title, String description, String date, boolean wasEdited) {
+    public Review(int id, int movieId, String username, double rating, String title, String description, String date, boolean wasEdited) {
         this.movieId = movieId;
-        this.userId = userId;
+        this.id = id;
         this.username = username;
         this.rating = rating;
         this.title = title;
@@ -29,12 +29,12 @@ public class Review {
         this.movieId = movieId;
     }
 
-    public int getUserId() {
-        return userId;
+    public int getId() {
+        return id;
     }
 
-    public void setUserId(int userId) {
-        this.userId = userId;
+    public void setId(int id) {
+        this.id = id;
     }
 
     public String getUsername() {
