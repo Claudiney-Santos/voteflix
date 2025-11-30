@@ -294,6 +294,30 @@ public class AppServidor extends SwingWorker<Void, Void> {
             }
         });
 
+        processamentoServidor.setCallbackEditarReview((token, idReview, novoTituloReview, novaDescricaoReview, novoRatingReview) -> {
+            try {
+                Claims claims = validarToken(token);
+                String username = (String) claims.get("username");
+                String funcao = (String) claims.get("funcao");
+                int idUsuario = (int) claims.get("id");
+                if(funcao.equals("admin"))
+                    throw ProtocoloException.erroCodigo(403);
+                Review review = DatabaseManager.getReview(idReview);
+                if(review == null || !review.getUsername().equals(username))
+                    throw ProtocoloException.erroCodigo(404);
+                double novoRatingReviewDouble = (double) novoRatingReview;
+                DatabaseManager.updateReview(idReview, novoRatingReviewDouble, novoTituloReview, novaDescricaoReview);
+                SwingUtilities.invokeLater(() -> {
+                    adicionarAoLog("Usuário " + username + " editou sua review com id " + idReview + " com sucesso.");
+                });
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+
         processamentoServidor.setCallbackAdminEditarUsuario((token, idUsuario, novaSenha) -> {
             try {
                 Claims claims = validarToken(token);

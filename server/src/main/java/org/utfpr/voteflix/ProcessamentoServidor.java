@@ -21,6 +21,7 @@ public class ProcessamentoServidor {
     protected CallbackListarUsuarios callbackListarUsuarios;
     protected CallbackListarUsuarioProprio callbackListarUsuarioProprio;
     protected CallbackAdminEditarFilme callbackAdminEditarFilme;
+    protected CallbackEditarReview callbackEditarReview;
     protected CallbackAdminEditarUsuario callbackAdminEditarUsuario;
     protected CallbackEditarProprioUsuario callbackEditarProprioUsuario;
     protected CallbackAdminExcluirFilme callbackAdminExcluirFilme;
@@ -79,6 +80,10 @@ public class ProcessamentoServidor {
         void adminEditarFilme(String token, int id, String titulo, int ano, String diretor, String sinopse, ArrayList<Genre> generos) throws Exception;
     }
 
+    public interface CallbackEditarReview {
+        void editarReview(String token, int id, String titulo, String descricao, int nota) throws Exception;
+    }
+
     public interface CallbackAdminEditarUsuario {
         void adminEditarUsuario(String token, int id, String newPassword) throws Exception;
     }
@@ -97,24 +102,6 @@ public class ProcessamentoServidor {
 
     public interface CallbackExcluirProprioUsuario {
         void excluirProprioUsuario(String token) throws Exception;
-    }
-
-    ProcessamentoServidor() {
-        this.callbackOnLogin = null;
-        this.callbackValidateLogin = null;
-        this.callbackOnLogout = null;
-        this.callbackValidateLogout = null;
-        this.callbackCriarFilme = null;
-        this.callbackCriarUsuario = null;
-        this.callbackListarFilmes = null;
-        this.callbackListarUsuarios = null;
-        this.callbackListarUsuarioProprio = null;
-        this.callbackAdminEditarFilme = null;
-        this.callbackAdminEditarUsuario = null;
-        this.callbackEditarProprioUsuario = null;
-        this.callbackAdminExcluirFilme = null;
-        this.callbackAdminExcluirUsuario = null;
-        this.callbackExcluirProprioUsuario = null;
     }
 
     public void setCallbackOnLogin(CallbackOnLogin callback) {
@@ -171,6 +158,10 @@ public class ProcessamentoServidor {
 
     public void setCallbackAdminEditarUsuario(CallbackAdminEditarUsuario callback) {
         this.callbackAdminEditarUsuario = callback;
+    }
+
+    public void setCallbackEditarReview(CallbackEditarReview callback) {
+        this.callbackEditarReview = callback;
     }
 
     public void setCallbackEditarProprioUsuario(CallbackEditarProprioUsuario callback) {
@@ -391,8 +382,21 @@ public class ProcessamentoServidor {
                     }
                     break;
                 case "EDITAR_REVIEW":
-                    resposta.setErro(ProtocoloException.erroCodigo(400));
-                    protocoloRetorno = new ProtocoloRetorno(400);
+                    token = json.getString("token");
+                    review = json.getJSONObject("review");
+                    String idReview = review.getString("id");
+                    titulo = review.getString("titulo");
+                    descricao = review.getString("descricao");
+                    nota = review.getString("nota");
+                    try {
+                        processarEditarReview(token, idReview, titulo, descricao, nota);
+                        protocoloRetorno = new ProtocoloRetorno(200);
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        protocoloRetorno = new ProtocoloRetorno(e);
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                    }
                     break;
                 case "ADMIN_EDITAR_USUARIO":
                     token = json.getString("token");
@@ -624,6 +628,26 @@ public class ProcessamentoServidor {
             int idInt = Integer.parseInt(id);
             int anoInt = Integer.parseInt(ano);
             callbackAdminEditarFilme.adminEditarFilme(token, idInt, titulo, anoInt, diretor, sinopse, generosValidos);
+        } catch(NumberFormatException e) {
+            throw ProtocoloException.erroCodigo(405);
+        } catch(Exception e) {
+            throw e;
+        }
+    }
+
+    protected void processarEditarReview(String token, String idReview, String titulo, String descricao, String nota) throws Exception {
+        if(callbackEditarReview == null)
+            throw new Exception("Callback de edição de review não foi definido.");
+        try {
+            int notaInt = Integer.parseInt(nota);
+            if(!Validacao.ehValidoTituloReview(titulo))
+                throw ProtocoloException.erroCodigo(405);
+            else if(!Validacao.ehValidoDescricaoReview(descricao))
+                throw ProtocoloException.erroCodigo(405);
+            else if(!Validacao.ehValidoNotaReview(notaInt))
+                throw ProtocoloException.erroCodigo(405);
+            int idReviewInt = Integer.parseInt(idReview);
+            callbackEditarReview.editarReview(token, idReviewInt, titulo, descricao, notaInt);
         } catch(NumberFormatException e) {
             throw ProtocoloException.erroCodigo(405);
         } catch(Exception e) {
