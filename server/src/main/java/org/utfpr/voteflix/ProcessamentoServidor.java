@@ -25,6 +25,7 @@ public class ProcessamentoServidor {
     protected CallbackAdminEditarUsuario callbackAdminEditarUsuario;
     protected CallbackEditarProprioUsuario callbackEditarProprioUsuario;
     protected CallbackAdminExcluirFilme callbackAdminExcluirFilme;
+    protected CallbackExcluirReview callbackExcluirReview;
     protected CallbackAdminExcluirUsuario callbackAdminExcluirUsuario;
     protected CallbackExcluirProprioUsuario callbackExcluirProprioUsuario;
 
@@ -94,6 +95,10 @@ public class ProcessamentoServidor {
 
     public interface CallbackAdminExcluirFilme {
         void adminExcluirFilme(String token, int id) throws Exception;
+    }
+
+    public interface CallbackExcluirReview {
+        void excluirReview(String token, int id) throws Exception;
     }
 
     public interface CallbackAdminExcluirUsuario {
@@ -170,6 +175,10 @@ public class ProcessamentoServidor {
 
     public void setCallbackAdminExcluirFilme(CallbackAdminExcluirFilme callback) {
         this.callbackAdminExcluirFilme = callback;
+    }
+
+    public void setCallbackExcluirReview(CallbackExcluirReview callback) {
+        this.callbackExcluirReview = callback;
     }
 
     public void setCallbackAdminExcluirUsuario(CallbackAdminExcluirUsuario callback) {
@@ -440,8 +449,17 @@ public class ProcessamentoServidor {
                     }
                     break;
                 case "EXCLUIR_REVIEW":
-                    resposta.setErro(ProtocoloException.erroCodigo(400));
-                    protocoloRetorno = new ProtocoloRetorno(400);
+                    token = json.getString("token");
+                    idReview = json.getString("id");
+                    try {
+                        processarExcluirReview(token, idReview);
+                        protocoloRetorno = new ProtocoloRetorno(200);
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        protocoloRetorno = new ProtocoloRetorno(e);
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                    }
                     break;
                 case "ADMIN_EXCLUIR_USUARIO":
                     token = json.getString("token");
@@ -684,6 +702,19 @@ public class ProcessamentoServidor {
         try {
             int idInt = Integer.parseInt(id);
             callbackAdminExcluirFilme.adminExcluirFilme(token, idInt);
+        } catch(NumberFormatException e) {
+            throw ProtocoloException.erroCodigo(405);
+        } catch(Exception e) {
+            throw e;
+        }
+    }
+
+    protected void processarExcluirReview(String token, String id) throws Exception {
+        if(callbackExcluirReview == null)
+            throw new Exception("Callback de exclusão de review não foi definido.");
+        try {
+            int idInt = Integer.parseInt(id);
+            callbackExcluirReview.excluirReview(token, idInt);
         } catch(NumberFormatException e) {
             throw ProtocoloException.erroCodigo(405);
         } catch(Exception e) {

@@ -375,6 +375,32 @@ public class AppServidor extends SwingWorker<Void, Void> {
             }
         });
 
+        processamentoServidor.setCallbackExcluirReview((token, idReview) -> {
+            try {
+                Claims claims = validarToken(token);
+                String username = (String) claims.get("username");
+                String funcao = (String) claims.get("funcao");
+                int idUsuario = (int) claims.get("id");
+                Review review = DatabaseManager.getReview(idReview);
+                if(review == null)
+                    throw ProtocoloException.erroCodigo(404);
+                else if(!review.getUsername().equals(username) && !funcao.equals("admin"))
+                    throw ProtocoloException.erroCodigo(403);
+                DatabaseManager.removeReview(idReview);
+                SwingUtilities.invokeLater(() -> {
+                    if(funcao.equals("admin"))
+                        adicionarAoLog("Admin excluiu a review com id " + idReview + " do usuário " + review.getUsername() + " com sucesso.");
+                    else
+                        adicionarAoLog("Usuário " + username + " excluiu sua review com id " + idReview + " com sucesso.");
+                });
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+
         processamentoServidor.setCallbackAdminExcluirUsuario((token, idUsuario) -> {
             try {
                 Claims claims = validarToken(token);
