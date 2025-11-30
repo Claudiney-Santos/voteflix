@@ -165,6 +165,30 @@ public class AppServidor extends SwingWorker<Void, Void> {
             }
         });
 
+        processamentoServidor.setCallbackCriarReview((token, idFilme, tituloReview, ratingReview, descricaoReview) -> {
+            try {
+                Claims claims = validarToken(token);
+                String username = (String) claims.get("username");
+                String funcao = (String) claims.get("funcao");
+                int idUsuario = (int) claims.get("id");
+                if(funcao.equals("admin"))
+                    throw ProtocoloException.erroCodigo(403);
+                if(!DatabaseManager.isMovieIdRegistered(idFilme))
+                    throw ProtocoloException.erroCodigo(404);
+                if(DatabaseManager.getReview(idFilme, idUsuario) != null)
+                    throw ProtocoloException.erroCodigo(409);
+                DatabaseManager.addReview(idUsuario, idFilme, tituloReview, ratingReview, descricaoReview);
+                SwingUtilities.invokeLater(() -> {
+                    adicionarAoLog("Usuário " + username + " criou review para o filme de id " + idFilme + " com sucesso.");
+                });
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+
         processamentoServidor.setCallbackCriarUsuario((username, password) -> {
             if(DatabaseManager.isUserRegistered(username))
                 throw ProtocoloException.erroCodigo(409);

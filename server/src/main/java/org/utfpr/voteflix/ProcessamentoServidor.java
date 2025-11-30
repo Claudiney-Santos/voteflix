@@ -44,6 +44,10 @@ public class ProcessamentoServidor {
         void criarFilme(String token, String titulo, int ano, String diretor, String sinopse, ArrayList<Genre> generos) throws Exception;
     }
 
+    public interface CallbackCriarReview {
+        void criarReview(String token, int idFilme, String titulo, String descricao, double nota) throws Exception;
+    }
+
     public interface CallbackCriarUsuario {
         void criarUsuario(String username, String password) throws Exception;
     }
@@ -120,6 +124,10 @@ public class ProcessamentoServidor {
 
     public void setCallbackCriarFilme(CallbackCriarFilme callback) {
         this.callbackCriarFilme = callback;
+    }
+
+    public void setCallbackCriarReview(CallbackCriarReview callback) {
+        this.callbackCriarReview = callback;
     }
 
     public void setCallbackCriarUsuario(CallbackCriarUsuario callback) {
@@ -220,8 +228,21 @@ public class ProcessamentoServidor {
                     }
                     break;
                 case "CRIAR_REVIEW":
-                    resposta.setErro(ProtocoloException.erroCodigo(400));
-                    protocoloRetorno = new ProtocoloRetorno(400);
+                    token = json.getString("token");
+                    JSONObject review = json.getJSONObject("review");
+                    String idFilme = review.getString("id_filme");
+                    titulo = review.getString("titulo");
+                    String descricao = review.getString("descricao");
+                    String nota = review.getString("nota");
+                    try {
+                        processarCriarReview(token, idFilme, titulo, descricao, nota);
+                        protocoloRetorno = new ProtocoloRetorno(201);
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        protocoloRetorno = new ProtocoloRetorno(e);
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                    }
                     break;
                 case "CRIAR_USUARIO":
                     JSONObject novoUsuario = json.getJSONObject("usuario");
@@ -245,7 +266,7 @@ public class ProcessamentoServidor {
                         JSONArray filmesArray = new JSONArray();
                         for(Movie filmeObj : filmes) {
                             JSONObject filmeJson = new JSONObject();
-                            String idFilme = Integer.toString(filmeObj.getId());
+                            idFilme = Integer.toString(filmeObj.getId());
                             String tituloFilme = filmeObj.getTitle();
                             String anoFilme = Integer.toString(filmeObj.getYear());
                             while(anoFilme.length() < 3) {
@@ -484,6 +505,27 @@ public class ProcessamentoServidor {
         }
         int anoFilme = Integer.parseInt(ano);
         callbackCriarFilme.criarFilme(token, titulo, anoFilme, diretor, sinopse, generosValidos);
+    }
+
+    protected void processarCriarReview(String token, String idFilme, String titulo, String descricao, String nota) throws Exception {
+        if(callbackCriarReview == null)
+            throw new Exception("Callback de criação de review não foi definido.");
+        if(!Validacao.ehValidoTituloReview(titulo))
+            throw ProtocoloException.erroCodigo(405);
+        else if(!Validacao.ehValidoDescricaoReview(descricao))
+            throw ProtocoloException.erroCodigo(405);
+        else if(!Validacao.ehValidoNotaReview(nota))
+            throw ProtocoloException.erroCodigo(405);
+        try {
+            int idFilmeInt = Integer.parseInt(idFilme);
+            double notaDouble = Double.parseDouble(nota);
+            callbackCriarReview.criarReview(token, idFilmeInt, titulo, descricao, notaDouble);
+        } catch(NumberFormatException e) {
+            throw ProtocoloException.erroCodigo(405);
+        } catch(Exception e) {
+            throw e;
+        }
+
     }
 
     protected void processarCriarUsuario(String usuario, String senha) throws Exception {
