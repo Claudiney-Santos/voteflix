@@ -226,6 +226,21 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 throw ProtocoloException.erroCodigo(500);
             }
         });
+        processamentoServidor.setCallbackBuscarFilmesPorId((token, idFilme) -> {
+            try {
+                validarToken(token);
+                Movie movie = DatabaseManager.getMovieById(idFilme);
+                if(movie == null)
+                    throw ProtocoloException.erroCodigo(404);
+                ArrayList<Review> reviews = DatabaseManager.getMovieReviews(idFilme);
+                return new Pair<Movie, ArrayList<Review>>(movie, reviews);
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
 
         processamentoServidor.setCallbackListarUsuarios((String token) -> {
             try {
