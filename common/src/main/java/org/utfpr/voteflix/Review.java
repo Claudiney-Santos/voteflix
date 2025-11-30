@@ -1,37 +1,39 @@
 package org.utfpr.voteflix;
 
 public class Review {
-    protected String movieId;
-    protected String userId;
+    protected int movieId;
+    protected int userId;
     protected String username;
     protected double rating;
-    protected String synopsis;
+    protected String title;
+    protected String description;
     protected String date;
     protected boolean wasEdited;
 
-    public Review(String movieId, String userId, String username, int rating, String synopsis, String date, boolean wasEdited) {
+    public Review(int movieId, int userId, String username, double rating, String title, String description, String date, boolean wasEdited) {
         this.movieId = movieId;
         this.userId = userId;
         this.username = username;
         this.rating = rating;
-        this.synopsis = synopsis;
+        this.title = title;
+        this.description = description;
         this.date = date;
         this.wasEdited = wasEdited;
     }
 
-    public String getMovieId() {
+    public int getMovieId() {
         return movieId;
     }
 
-    public void setMovieId(String movieId) {
+    public void setMovieId(int movieId) {
         this.movieId = movieId;
     }
 
-    public String getUserId() {
+    public int getUserId() {
         return userId;
     }
 
-    public void setUserId(String userId) {
+    public void setUserId(int userId) {
         this.userId = userId;
     }
 
@@ -51,12 +53,20 @@ public class Review {
         this.rating = rating;
     }
 
-    public String getSynopsis() {
-        return synopsis;
+    public String getTitle() {
+        return title;
     }
 
-    public void setSynopsis(String synopsis) {
-        this.synopsis = synopsis;
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 
     public String getDate() {

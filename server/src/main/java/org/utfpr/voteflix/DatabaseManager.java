@@ -297,10 +297,18 @@ public class DatabaseManager {
     }
 
     public static void removeUser(int id) throws SQLException, NoSuchElementException {
+        ArrayList<Review> reviews = getUserReviews(id);
+
         try(Connection connection = DatabaseManager.getConnection();
+            PreparedStatement deleteReviewsStmt = connection.prepareStatement(
+                "DELETE FROM reviews WHERE user_id = ?"
+            );
             PreparedStatement preparedStatement = connection.prepareStatement(
                 "DELETE FROM users WHERE id = ?"
             )) {
+            deleteReviewsStmt.setInt(1, id);
+            deleteReviewsStmt.executeUpdate();
+
             preparedStatement.setInt(1, id);
             int rowsAffected = preparedStatement.executeUpdate();
             if (rowsAffected > 0) {
@@ -309,6 +317,9 @@ public class DatabaseManager {
                 System.out.println("Nenhum usuário encontrado com ID: " + id);
                 throw new NoSuchElementException("Nenhum usuário encontrado com ID: " + id);
             }
+
+            for(Review review : reviews)
+                computeMovieReviews(review.getMovieId());
         } catch(SQLException e) {
             e.printStackTrace();
             throw e;
@@ -333,7 +344,6 @@ public class DatabaseManager {
             e.printStackTrace();
             throw e;
         }
-
     }
 
     public static void updateUserPassword(String username, String newPassword) throws SQLException, NoSuchElementException {
@@ -643,11 +653,47 @@ public class DatabaseManager {
         }
     }
 
+    public static void updateMovieRatingAndReviewCount(int movieId, double newRating, int newReviewCount) throws SQLException {
+        try(Connection connection = DatabaseManager.getConnection();
+            PreparedStatement preparedStatement = connection.prepareStatement(
+                "UPDATE movies SET rating = ?, review_count = ? WHERE id = ?"
+            )) {
+            preparedStatement.setDouble(1, newRating);
+            preparedStatement.setInt(2, newReviewCount);
+            preparedStatement.setInt(3, movieId);
+            preparedStatement.executeUpdate();
+            System.out.println("Avaliação e contagem de reviews do filme atualizadas com sucesso: ID=" + movieId);
+        } catch(SQLException e) {
+            e.printStackTrace();
+            throw e;
+        }
+    }
+
+    public static void computeMovieReviews(int movieId) throws SQLException {
+        try(Connection connection = DatabaseManager.getConnection();
+            PreparedStatement preparedStatement = connection.prepareStatement(
+                "SELECT AVG(rating) AS avg_rating, COUNT(*) AS review_count FROM reviews WHERE movie_id = ?"
+            )) {
+            preparedStatement.setInt(1, movieId);
+            var resultSet = preparedStatement.executeQuery();
+            if (resultSet.next()) {
+                double avgRating = resultSet.getDouble("avg_rating");
+                int reviewCount = resultSet.getInt("review_count");
+                updateMovieRatingAndReviewCount(movieId, avgRating, reviewCount);
+            } else {
+                updateMovieRatingAndReviewCount(movieId, 0.0, 0);
+            }
+        } catch(SQLException e) {
+            e.printStackTrace();
+            throw e;
+        }
+    }
+
     public static ArrayList<Review> getMovieReviews(int movieId) throws SQLException {
         ArrayList<Review> reviews = new ArrayList<>();
         try(Connection connection = DatabaseManager.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(
-                "SELECT r.movie_id, r.user_id, r.rating, r.description, r.created_at, r.is_edited, u.username " +
+                "SELECT r.movie_id, r.user_id, r.rating, r.title, r.description, r.created_at, r.is_edited, u.username " +
                 "FROM reviews r " +
                 "JOIN users u ON r.user_id = u.id " +
                 "WHERE r.movie_id = ?"
@@ -658,10 +704,11 @@ public class DatabaseManager {
                 int userId = resultSet.getInt("user_id");
                 String username = resultSet.getString("username");
                 double rating = resultSet.getDouble("rating");
+                String title = resultSet.getString("title");
                 String description = resultSet.getString("description");
                 String createdAt = resultSet.getString("created_at");
                 boolean isEdited = resultSet.getInt("is_edited") == 1;
-                reviews.add(new Review(movieId, userId, username, rating, description, createdAt, isEdited));
+                reviews.add(new Review(movieId, userId, username, rating, title, description, createdAt, isEdited));
             }
             return reviews;
         } catch(SQLException e) {
@@ -674,7 +721,7 @@ public class DatabaseManager {
         ArrayList<Review> reviews = new ArrayList<>();
         try(Connection connection = DatabaseManager.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(
-                "SELECT r.movie_id, r.user_id, r.rating, r.description, r.created_at, r.is_edited, u.username " +
+                "SELECT r.movie_id, r.user_id, r.rating, r.title, r.description, r.created_at, r.is_edited, u.username " +
                 "FROM reviews r " +
                 "JOIN users u ON r.user_id = u.id " +
                 "WHERE r.user_id = ?"
@@ -685,10 +732,11 @@ public class DatabaseManager {
                 int movieId = resultSet.getInt("movie_id");
                 String username = resultSet.getString("title");
                 double rating = resultSet.getDouble("rating");
+                String title = resultSet.getString("title");
                 String description = resultSet.getString("description");
                 String createdAt = resultSet.getString("created_at");
                 boolean isEdited = resultSet.getInt("is_edited") == 1;
-                reviews.add(new Review(movieId, userId, username, rating, description, createdAt, isEdited));
+                reviews.add(new Review(movieId, userId, username, rating, title, description, createdAt, isEdited));
             }
             return reviews;
         } catch(SQLException e) {
@@ -779,6 +827,7 @@ public class DatabaseManager {
             preparedStatement.setInt(2, userId);
             int rowsAffected = preparedStatement.executeUpdate();
             if (rowsAffected > 0) {
+                computeMovieReviews(movieId);
                 System.out.println("Review removida com sucesso: movieId=" + movieId + ", userId=" + userId);
             } else {
                 System.out.println("Nenhuma review encontrada para remoção: movieId=" + movieId + ", userId=" + userId);
