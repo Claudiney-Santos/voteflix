@@ -13,8 +13,11 @@ public class ProcessamentoServidor {
     protected CallbackValidateLogin callbackValidateLogin;
     protected CallbackValidateLogout callbackValidateLogout;
     protected CallbackCriarFilme callbackCriarFilme;
+    protected CallbackCriarReview callbackCriarReview;
     protected CallbackCriarUsuario callbackCriarUsuario;
     protected CallbackListarFilmes callbackListarFilmes;
+    protected CallbackListarReviewsUsuario callbackListarReviewsUsuario;
+    protected CallbackBuscarFilmesPorId callbackBuscarFilmesPorId;
     protected CallbackListarUsuarios callbackListarUsuarios;
     protected CallbackListarUsuarioProprio callbackListarUsuarioProprio;
     protected CallbackAdminEditarFilme callbackAdminEditarFilme;
@@ -45,7 +48,7 @@ public class ProcessamentoServidor {
     }
 
     public interface CallbackCriarReview {
-        void criarReview(String token, int idFilme, String titulo, String descricao, double nota) throws Exception;
+        void criarReview(String token, int idFilme, String titulo, String descricao, int nota) throws Exception;
     }
 
     public interface CallbackCriarUsuario {
@@ -54,6 +57,14 @@ public class ProcessamentoServidor {
 
     public interface CallbackListarFilmes {
         ArrayList<Movie> listarFilmes(String token) throws Exception;
+    }
+
+    public interface CallbackListarReviewsUsuario {
+        ArrayList<Review> listarReviewsUsuario(String token) throws Exception;
+    }
+
+    public interface CallbackBuscarFilmesPorId {
+        ArrayList<Movie> buscarFilmesPorId(String token, int idFilme) throws Exception;
     }
 
     public interface CallbackListarUsuarios {
@@ -136,6 +147,14 @@ public class ProcessamentoServidor {
 
     public void setCallbackListarFilmes(CallbackListarFilmes callback) {
         this.callbackListarFilmes = callback;
+    }
+
+    public void setCallbackListarReviewsUsuario(CallbackListarReviewsUsuario callback) {
+        this.callbackListarReviewsUsuario = callback;
+    }
+
+    public void setCallbackBuscarFilmesPorId(CallbackBuscarFilmesPorId callback) {
+        this.callbackBuscarFilmesPorId = callback;
     }
 
     public void setCallbackListarUsuarios(CallbackListarUsuarios callback) {
@@ -300,8 +319,38 @@ public class ProcessamentoServidor {
                     }
                     break;
                 case "LISTAR_REVIEWS_USUARIO":
-                    resposta.setErro(ProtocoloException.erroCodigo(400));
-                    protocoloRetorno = new ProtocoloRetorno(400);
+                    token = json.getString("token");
+                    try {
+                        ArrayList<Review> reviews = processarListarReviewsUsuario(token);
+                        protocoloRetorno = new ProtocoloRetorno(200);
+                        JSONArray reviewsArray = new JSONArray();
+                        for(Review reviewObj : reviews) {
+                            JSONObject reviewJson = new JSONObject();
+                            String idReview = Integer.toString(reviewObj.getId());
+                            String idFilmeReview = Integer.toString(reviewObj.getMovieId());
+                            String nomeUsuario = reviewObj.getUsername();
+                            String notaReview = Integer.toString((int)reviewObj.getRating());
+                            String tituloReview = reviewObj.getTitle();
+                            String descricaoReview = reviewObj.getDescription();
+                            String dateReview = reviewObj.getDate();
+                            String editadoReview = reviewObj.getWasEdited() ? "true" : "false";
+                            reviewJson.put("id", idReview);
+                            reviewJson.put("id_filme", idFilmeReview);
+                            reviewJson.put("nome_usuario", nomeUsuario);
+                            reviewJson.put("nota", notaReview);
+                            reviewJson.put("titulo", tituloReview);
+                            reviewJson.put("descricao", descricaoReview);
+                            reviewJson.put("data", dateReview);
+                            reviewJson.put("editado", editadoReview);
+                            reviewsArray.put(reviewJson);
+                        }
+                        respostaJson.put("reviews", reviewsArray);
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        protocoloRetorno = new ProtocoloRetorno(e);
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                    }
                     break;
                 case "BUSCAR_FILMES_ID":
                     resposta.setErro(ProtocoloException.erroCodigo(400));
@@ -510,16 +559,16 @@ public class ProcessamentoServidor {
     protected void processarCriarReview(String token, String idFilme, String titulo, String descricao, String nota) throws Exception {
         if(callbackCriarReview == null)
             throw new Exception("Callback de criação de review não foi definido.");
-        if(!Validacao.ehValidoTituloReview(titulo))
-            throw ProtocoloException.erroCodigo(405);
-        else if(!Validacao.ehValidoDescricaoReview(descricao))
-            throw ProtocoloException.erroCodigo(405);
-        else if(!Validacao.ehValidoNotaReview(nota))
-            throw ProtocoloException.erroCodigo(405);
         try {
+            int notaInt = Integer.parseInt(nota);
+            if(!Validacao.ehValidoTituloReview(titulo))
+                throw ProtocoloException.erroCodigo(405);
+            else if(!Validacao.ehValidoDescricaoReview(descricao))
+                throw ProtocoloException.erroCodigo(405);
+            else if(!Validacao.ehValidoNotaReview(notaInt))
+                throw ProtocoloException.erroCodigo(405);
             int idFilmeInt = Integer.parseInt(idFilme);
-            double notaDouble = Double.parseDouble(nota);
-            callbackCriarReview.criarReview(token, idFilmeInt, titulo, descricao, notaDouble);
+            callbackCriarReview.criarReview(token, idFilmeInt, titulo, descricao, notaInt);
         } catch(NumberFormatException e) {
             throw ProtocoloException.erroCodigo(405);
         } catch(Exception e) {
@@ -542,6 +591,12 @@ public class ProcessamentoServidor {
         if(callbackListarFilmes == null)
             throw new Exception("Callback de listagem de filmes não foi definido.");
         return callbackListarFilmes.listarFilmes(token);
+    }
+
+    protected ArrayList<Review> processarListarReviewsUsuario(String token) throws Exception {
+        if(callbackListarReviewsUsuario == null)
+            throw new Exception("Callback de listagem de reviews de usuário não foi definido.");
+        return callbackListarReviewsUsuario.listarReviewsUsuario(token);
     }
 
     protected ArrayList<User> processarListarUsuarios(String token) throws Exception {

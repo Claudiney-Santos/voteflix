@@ -46,8 +46,8 @@ public class Validacao {
             && tituloReview.length() >= 3 && tituloReview.length() <= 50;
     }
 
-    static public boolean ehValidoNotaReview(double ratingReview) {
-        return ratingReview >= 1.0 && ratingReview <= 5.0;
+    static public boolean ehValidoNotaReview(int ratingReview) {
+        return ratingReview >= 1 && ratingReview <= 5;
     }
 
     static public boolean ehValidoDescricaoReview(String descricaoReview) {

@@ -165,7 +165,7 @@ public class AppServidor extends SwingWorker<Void, Void> {
             }
         });
 
-        processamentoServidor.setCallbackCriarReview((token, idFilme, tituloReview, ratingReview, descricaoReview) -> {
+        processamentoServidor.setCallbackCriarReview((token, idFilme, tituloReview, descricaoReview, ratingReview) -> {
             try {
                 Claims claims = validarToken(token);
                 String username = (String) claims.get("username");
@@ -177,7 +177,8 @@ public class AppServidor extends SwingWorker<Void, Void> {
                     throw ProtocoloException.erroCodigo(404);
                 if(DatabaseManager.getReview(idFilme, idUsuario) != null)
                     throw ProtocoloException.erroCodigo(409);
-                DatabaseManager.addReview(idUsuario, idFilme, tituloReview, ratingReview, descricaoReview);
+                double ratingReviewDouble = (double) ratingReview;
+                DatabaseManager.addReview(idFilme, idUsuario, ratingReviewDouble, tituloReview, descricaoReview);
                 SwingUtilities.invokeLater(() -> {
                     adicionarAoLog("Usuário " + username + " criou review para o filme de id " + idFilme + " com sucesso.");
                 });
@@ -202,6 +203,22 @@ public class AppServidor extends SwingWorker<Void, Void> {
             try {
                 validarToken(token);
                 return DatabaseManager.getAllMovies();
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+
+        processamentoServidor.setCallbackListarReviewsUsuario(token -> {
+            try {
+                Claims claims = validarToken(token);
+                String funcao = (String) claims.get("funcao");
+                int id = (int) claims.get("id");
+                if(funcao.equals("admin"))
+                    throw ProtocoloException.erroCodigo(403);
+                return DatabaseManager.getUserReviews(id);
             } catch (ProtocoloException e) {
                 throw e;
             } catch (Exception e) {

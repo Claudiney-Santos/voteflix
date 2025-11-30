@@ -759,13 +759,14 @@ public class DatabaseManager {
             preparedStatement.setInt(2, userId);
             var resultSet = preparedStatement.executeQuery();
             if (resultSet.next()) {
+                int id = resultSet.getInt("id");
                 String username = resultSet.getString("username");
                 double rating = resultSet.getDouble("rating");
                 String title = resultSet.getString("title");
                 String description = resultSet.getString("description");
                 String createdAt = resultSet.getString("created_at");
                 boolean isEdited = resultSet.getInt("is_edited") == 1;
-                return new Review(r.id, movieId, username, rating, title, description, createdAt, isEdited);
+                return new Review(id, movieId, username, rating, title, description, createdAt, isEdited);
             }
             return null;
         } catch(SQLException e) {
@@ -785,13 +786,15 @@ public class DatabaseManager {
             preparedStatement.setInt(1, reviewId);
             var resultSet = preparedStatement.executeQuery();
             if (resultSet.next()) {
+                int id = resultSet.getInt("id");
+                int movieId = resultSet.getInt("movie_id");
                 String username = resultSet.getString("username");
                 double rating = resultSet.getDouble("rating");
                 String title = resultSet.getString("title");
                 String description = resultSet.getString("description");
                 String createdAt = resultSet.getString("created_at");
                 boolean isEdited = resultSet.getInt("is_edited") == 1;
-                return new Review(r.id, movieId, username, rating, title, description, createdAt, isEdited);
+                return new Review(id, movieId, username, rating, title, description, createdAt, isEdited);
             }
             return null;
         } catch(SQLException e) {
@@ -812,10 +815,10 @@ public class DatabaseManager {
             preparedStatement.setInt(5, reviewId);
             int rowsAffected = preparedStatement.executeUpdate();
             if (rowsAffected > 0) {
-                System.out.println("Review atualizada com sucesso: movieId=" + movieId + ", userId=" + userId);
+                System.out.println("Review atualizada com sucesso: reviewId=" + reviewId);
             } else {
-                System.out.println("Nenhuma review encontrada para atualização: movieId=" + movieId + ", userId=" + userId);
-                throw new NoSuchElementException("Nenhuma review encontrada para atualização: movieId=" + movieId + ", userId=" + userId);
+                System.out.println("Nenhuma review encontrada para atualização: reviewId=" + reviewId);
+                throw new NoSuchElementException("Nenhuma review encontrada para atualização: reviewId=" + reviewId);
             }
         } catch(SQLException e) {
             e.printStackTrace();
