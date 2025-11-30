@@ -40,4 +40,17 @@ public class Validacao {
     static public boolean ehValidoSinopseFilme(String sinopseFilme) {
         return sinopseFilme != null && sinopseFilme.length() <= 250;
     }
+
+    static public boolean ehValidoTituloReview(String tituloReview) {
+        return tituloReview != null && !tituloReview.isEmpty()
+            && tituloReview.length() >= 3 && tituloReview.length() <= 50;
+    }
+
+    static public boolean ehValidoNotaReview(double ratingReview) {
+        return ratingReview >= 1.0 && ratingReview <= 5.0;
+    }
+
+    static public boolean ehValidoDescricaoReview(String descricaoReview) {
+        return descricaoReview != null && descricaoReview.length() <= 250;
+    }
 }
