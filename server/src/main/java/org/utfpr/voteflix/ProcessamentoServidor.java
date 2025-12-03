@@ -313,7 +313,7 @@ public class ProcessamentoServidor {
                         resposta.setErro(e);
                     }
                     break;
-                case "BUSCAR_FILMES_ID":
+                case "BUSCAR_FILME_ID":
                     token = json.getString("token");
                     idFilme = json.getString("id_filme");
                     try {
@@ -326,10 +326,14 @@ public class ProcessamentoServidor {
                         }
                         respostaJson.put("filme", filmeJson);
                         respostaJson.put("reviews", reviewsArray);
+                        protocoloRetorno = new ProtocoloRetorno(200);
+                        System.out.println("Reviews array: " + reviewsArray.toString());
                     } catch(ProtocoloException e) {
+                        System.out.println("Erro ao buscar filme por ID: " + e.getMessage());
                         resposta.setErro(e);
                         protocoloRetorno = new ProtocoloRetorno(e);
                     } catch (Exception e) {
+                        System.out.println("Erro ao buscar filme por ID: " + e.getMessage());
                         resposta.setErro(e);
                     }
                     break;
@@ -559,13 +563,13 @@ public class ProcessamentoServidor {
         if(callbackCriarReview == null)
             throw new Exception("Callback de criação de review não foi definido.");
         try {
-            int notaInt = Integer.parseInt(nota);
             if(!Validacao.ehValidoTituloReview(titulo))
                 throw ProtocoloException.erroCodigo(405);
             else if(!Validacao.ehValidoDescricaoReview(descricao))
                 throw ProtocoloException.erroCodigo(405);
-            else if(!Validacao.ehValidoNotaReview(notaInt))
+            else if(!Validacao.ehValidoNotaReview(nota))
                 throw ProtocoloException.erroCodigo(405);
+            int notaInt = Integer.parseInt(nota);
             int idFilmeInt = Integer.parseInt(idFilme);
             callbackCriarReview.criarReview(token, idFilmeInt, titulo, descricao, notaInt);
         } catch(NumberFormatException e) {
@@ -657,13 +661,13 @@ public class ProcessamentoServidor {
         if(callbackEditarReview == null)
             throw new Exception("Callback de edição de review não foi definido.");
         try {
-            int notaInt = Integer.parseInt(nota);
             if(!Validacao.ehValidoTituloReview(titulo))
                 throw ProtocoloException.erroCodigo(405);
             else if(!Validacao.ehValidoDescricaoReview(descricao))
                 throw ProtocoloException.erroCodigo(405);
-            else if(!Validacao.ehValidoNotaReview(notaInt))
+            else if(!Validacao.ehValidoNotaReview(nota))
                 throw ProtocoloException.erroCodigo(405);
+            int notaInt = Integer.parseInt(nota);
             int idReviewInt = Integer.parseInt(idReview);
             callbackEditarReview.editarReview(token, idReviewInt, titulo, descricao, notaInt);
         } catch(NumberFormatException e) {

@@ -3,6 +3,7 @@ package org.utfpr.voteflix;
 import javax.swing.*;
 import java.awt.event.*;
 import java.util.ArrayList;
+import java.util.HashMap;
 
 public class GUICliente extends JFrame {
     protected OnPressedBotaoConectarServidor callbackConectarServidor;
@@ -12,14 +13,18 @@ public class GUICliente extends JFrame {
     protected SendLoginCallback sendLoginCallback;
     protected SendLogoutCallback sendLogoutCallback;
     protected SendCriarFilmeCallback sendCriarFilmeCallback;
+    protected SendCriarReviewCallback sendCriarReviewCallback;
     protected SendCriarUsuarioCallback sendCriarUsuarioCallback;
     protected SendListarFilmesCallback sendListarFilmesCallback;
+    protected SendBuscarFilmeIdCallback sendBuscarFilmeIdCallback;
     protected SendListarUsuariosCallback sendListarUsuariosCallback;
     protected SendListarProprioUsuarioCallback sendListarProprioUsuarioCallback;
     protected SendEditarFilmeCallback sendEditarFilmeCallback;
+    protected SendEditarReviewCallback sendEditarReviewCallback;
     protected SendAdminEditarUsuario sendAdminEditarUsuario;
     protected SendEditarProprioUsuarioCallback sendEditarProprioUsuarioCallback;
     protected SendExcluirFilmeCallback sendExcluirFilmeCallback;
+    protected SendExcluirReviewCallback sendExcluirReviewCallback;
     protected SendAdminExcluirUsuarioCallback sendAdminExcluirUsuarioCallback;
     protected SendExcluirProprioUsuarioCallback sendExcluirProprioUsuarioCallback;
 
@@ -45,7 +50,6 @@ public class GUICliente extends JFrame {
         ArrayList<String> getLogs();
     }
 
-
     public interface SendLoginCallback {
         void sendLogin(String usuario, String senha);
     }
@@ -58,12 +62,20 @@ public class GUICliente extends JFrame {
         void sendCriarFilme(String titulo, String diretor, String ano, ArrayList<Genre> generos, String sinopse);
     }
 
+    public interface SendCriarReviewCallback {
+        void sendCriarReview(int movieId, int rating, String title, String description);
+    }
+
     public interface SendCriarUsuarioCallback {
         void sendCriarUsuario(String usuario, String senha);
     }
 
     public interface SendListarFilmesCallback {
         void sendListarFilmes();
+    }
+
+    public interface SendBuscarFilmeIdCallback {
+        void sendBuscarFilmeId(int movieId);
     }
 
     public interface SendListarUsuariosCallback {
@@ -78,6 +90,10 @@ public class GUICliente extends JFrame {
         void sendEditarFilme(int movieId, String titulo, String diretor, String ano, ArrayList<Genre> generos, String sinopse);
     }
 
+    public interface SendEditarReviewCallback {
+        void sendEditarReview(int reviewId, int rating, String title, String description);
+    }
+
     public interface SendAdminEditarUsuario {
         void sendAdminEditarUsuario(int userId, String novaSenha);
     }
@@ -88,6 +104,10 @@ public class GUICliente extends JFrame {
 
     public interface SendExcluirFilmeCallback {
         void sendExcluirFilme(int movieId);
+    }
+
+    public interface SendExcluirReviewCallback {
+        void sendExcluirReview(int reviewId);
     }
 
     public interface SendAdminExcluirUsuarioCallback {
@@ -195,12 +215,20 @@ public class GUICliente extends JFrame {
         this.sendCriarFilmeCallback = callback;
     }
 
+    public void setSendCriarReviewCallback(SendCriarReviewCallback callback) {
+        this.sendCriarReviewCallback = callback;
+    }
+
     public void setSendCriarUsuarioCallback(SendCriarUsuarioCallback callback) {
         this.sendCriarUsuarioCallback = callback;
     }
 
     public void setSendListarFilmesCallback(SendListarFilmesCallback callback) {
         this.sendListarFilmesCallback = callback;
+    }
+
+    public void setSendBuscarFilmeIdCallback(SendBuscarFilmeIdCallback callback) {
+        this.sendBuscarFilmeIdCallback = callback;
     }
 
     public void setSendListarUsuariosCallback(SendListarUsuariosCallback callback) {
@@ -215,6 +243,10 @@ public class GUICliente extends JFrame {
         this.sendEditarFilmeCallback = callback;
     }
 
+    public void setSendEditarReviewCallback(SendEditarReviewCallback callback) {
+        this.sendEditarReviewCallback = callback;
+    }
+
     public void setSendAdminEditarUsuario(SendAdminEditarUsuario callback) {
         this.sendAdminEditarUsuario = callback;
     }
@@ -225,6 +257,10 @@ public class GUICliente extends JFrame {
 
     public void setSendExcluirFilmeCallback(SendExcluirFilmeCallback callback) {
         this.sendExcluirFilmeCallback = callback;
+    }
+
+    public void setSendExcluirReviewCallback(SendExcluirReviewCallback callback) {
+        this.sendExcluirReviewCallback = callback;
     }
 
     public void setSendAdminExcluirUsuarioCallback(SendAdminExcluirUsuarioCallback callback) {
@@ -567,7 +603,7 @@ public class GUICliente extends JFrame {
         sendListarFilmesCallback.sendListarFilmes();
     }
 
-    void telaFilmes(ArrayList<Movie> filmes) {
+    void telaFilmes(ArrayList<Movie> filmes, ArrayList<Review> reviewsUsuario) {
         JSplitPane painelFilmes = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
 
         JPanel painelBotoes = new JPanel();
@@ -577,10 +613,37 @@ public class GUICliente extends JFrame {
             telaAdicionarFilme();
         });
 
+        HashMap<Integer, Review> mapaReviewsUsuario = new HashMap<>();
+
+        if(reviewsUsuario != null)
+            for(Review review : reviewsUsuario)
+                mapaReviewsUsuario.put(review.getMovieId(), review);
+
+        HashMap<Integer, Movie> mapaFilmes = new HashMap<>();
+
+        for(Movie filme : filmes)
+            mapaFilmes.put(filme.getId(), filme);
+
+        ArrayList<Pair<Movie, Review>> paresFilmeReview = new ArrayList<Pair<Movie, Review>>();
+        for(int key : mapaReviewsUsuario.keySet()) {
+            Review review = mapaReviewsUsuario.get(key);
+            Movie filme = mapaFilmes.get(key);
+            if(filme != null) {
+                paresFilmeReview.add(new Pair<Movie, Review>(filme, review));
+            }
+        }
+
+        JButton botaoVerReviewsUsuario = new JButton("Ver Minhas Reviews");
+        botaoVerReviewsUsuario.addActionListener(e -> {
+            telaReviewsUsuario(paresFilmeReview);
+        });
+
         painelBotoes.add(botaoVoltarTelaPrincipal);
 
         if(isAdmin)
             painelBotoes.add(botaoAdicionarFilme);
+        else
+            painelBotoes.add(botaoVerReviewsUsuario);
 
         JScrollPane scrollPaneFilmes = new JScrollPane();
         JPanel listaFilmesPanel = new JPanel();
@@ -605,9 +668,10 @@ public class GUICliente extends JFrame {
                     generosStr += ", ";
                 }
             }
+            Review review = mapaReviewsUsuario.get(filme.getId());
             filmeBotao.setToolTipText("<html><b>Gêneros:</b> " + generosStr + "<br><b>Sinopse:</b> " + filme.getSynopsis() + "</html>");
             filmeBotao.addActionListener(e -> {
-                telaFilmeEscolhido(filme);
+                telaFilmeEscolhido(filme, review);
             });
             filmeBotao.setPreferredSize(new java.awt.Dimension(600, 40));
             listaFilmesPanel.add(filmeBotao);
@@ -617,6 +681,50 @@ public class GUICliente extends JFrame {
         painelFilmes.setBottomComponent(scrollPaneFilmes);
 
         this.setContentPane(painelFilmes);
+        this.repaint();
+        this.revalidate();
+    }
+
+    void telaReviewsUsuario(ArrayList<Pair<Movie, Review>> paresFilmeReview) {
+        JPanel painelReviewsUsuario = new JPanel();
+
+        JButton botaoVoltar = new JButton("Voltar");
+        botaoVoltar.addActionListener(e -> {
+            irParaTelaFilmes();
+        });
+
+        JScrollPane scrollPaneReviews = new JScrollPane();
+        JPanel listaReviewsPanel = new JPanel();
+        listaReviewsPanel.setLayout(new BoxLayout(listaReviewsPanel, BoxLayout.Y_AXIS));
+        listaReviewsPanel.setMaximumSize(new java.awt.Dimension(600, Integer.MAX_VALUE));
+        scrollPaneReviews.setViewportView(listaReviewsPanel);
+        scrollPaneReviews.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
+        scrollPaneReviews.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+
+        for(Pair<Movie, Review> par : paresFilmeReview) {
+            Movie filme = par.first;
+            Review review = par.second;
+
+            String ano = Integer.toString(filme.getYear());
+            while(ano.length() < 3) {
+                ano = "0" + ano;
+            }
+
+            JButton reviewBotao = new JButton("Filme: " + filme.getTitle() + " (" + ano + ") | Minha Review: " + review.getTitle() + " | Nota: " + (int)review.getRating());
+            reviewBotao.setHorizontalAlignment(SwingConstants.LEFT);
+            reviewBotao.setToolTipText("<html><b>Descrição da Review:</b> " + review.getDescription() + "<br><b>Data:</b> " + review.getDate() + (review.wasEdited ? " (Editada)" : "") + "</html>");
+            reviewBotao.addActionListener(e -> {
+                telaFilmeEscolhido(filme, review);
+            });
+            reviewBotao.setPreferredSize(new java.awt.Dimension(600, 40));
+            listaReviewsPanel.add(reviewBotao);
+            System.out.println("Adicionada review para o filme: " + filme.getTitle());
+        }
+
+        painelReviewsUsuario.add(botaoVoltar);
+        painelReviewsUsuario.add(scrollPaneReviews);
+
+        this.setContentPane(painelReviewsUsuario);
         this.repaint();
         this.revalidate();
     }
@@ -702,18 +810,18 @@ public class GUICliente extends JFrame {
         this.revalidate();
     }
 
-    void telaFilmeEscolhido(Movie filme) {
+    void telaFilmeEscolhido(Movie filme, Review review) {
         JPanel painelFilmeEscolhido = new JPanel();
         painelFilmeEscolhido.setLayout(new BoxLayout(painelFilmeEscolhido, BoxLayout.Y_AXIS));
 
         JButton botaoVoltar = new JButton("Voltar");
         botaoVoltar.addActionListener(e -> {
-            sendListarFilmesCallback.sendListarFilmes();
+            irParaTelaFilmes();
         });
 
         JButton botaoEditarFilme = new JButton("Editar Filme");
         botaoEditarFilme.addActionListener(e -> {
-            telaEditarFilme(filme);
+            telaEditarFilme(filme, review);
         });
 
         JButton botaoExcluirFilme = new JButton("Excluir Filme");
@@ -753,7 +861,23 @@ public class GUICliente extends JFrame {
         areaSinopse.setEditable(false);
         areaSinopse.setLineWrap(true);
         areaSinopse.setWrapStyleWord(true);
+        areaSinopse.setPreferredSize(new java.awt.Dimension(400, 50));
         JScrollPane scrollSinopse = new JScrollPane(areaSinopse);
+
+        JButton botaoAdicionarReview = new JButton("Adicionar Review");
+        botaoAdicionarReview.addActionListener(e -> {
+            telaAdicionarReview(filme);
+        });
+
+        JButton botaoEditarReview = new JButton("Editar Minha Review");
+        botaoEditarReview.addActionListener(e -> {
+            telaEditarReview(filme, review);
+        });
+
+        JButton botaoVerReviews = new JButton("Ver Reviews");
+        botaoVerReviews.addActionListener(e -> {
+            sendBuscarFilmeIdCallback.sendBuscarFilmeId(filme.getId());
+        });
 
         painelFilmeEscolhido.add(botaoVoltar);
         if(isAdmin) {
@@ -766,6 +890,13 @@ public class GUICliente extends JFrame {
         painelFilmeEscolhido.add(labelGeneros);
         painelFilmeEscolhido.add(labelNotaMedia);
         painelFilmeEscolhido.add(labelQntReviews);
+        if(!isAdmin) {
+            if(review == null)
+                painelFilmeEscolhido.add(botaoAdicionarReview);
+            else
+                painelFilmeEscolhido.add(botaoEditarReview);
+        }
+        painelFilmeEscolhido.add(botaoVerReviews);
         painelFilmeEscolhido.add(labelSinopse);
         painelFilmeEscolhido.add(scrollSinopse);
 
@@ -774,13 +905,13 @@ public class GUICliente extends JFrame {
         this.revalidate();
     }
 
-    void telaEditarFilme(Movie filme) {
+    void telaEditarFilme(Movie filme, Review review) {
         JPanel painelEditarFilme = new JPanel();
         painelEditarFilme.setLayout(new BoxLayout(painelEditarFilme, BoxLayout.Y_AXIS));
 
         JButton botaoVoltar = new JButton("Voltar");
         botaoVoltar.addActionListener(e -> {
-            telaFilmeEscolhido(filme);
+            telaFilmeEscolhido(filme, review);
         });
 
         String anoStr = Integer.toString(filme.getYear());
@@ -859,6 +990,178 @@ public class GUICliente extends JFrame {
 
 
         this.setContentPane(painelEditarFilme);
+        this.repaint();
+        this.revalidate();
+    }
+
+    void telaAdicionarReview(Movie filme) {
+        JPanel painelAdicionarReview = new JPanel();
+        painelAdicionarReview.setLayout(new BoxLayout(painelAdicionarReview, BoxLayout.Y_AXIS));
+
+        JButton botaoVoltar = new JButton("Voltar");
+        botaoVoltar.addActionListener(e -> {
+            telaFilmeEscolhido(filme, null);
+        });
+
+        JLabel labelTitulo = new JLabel("Título da Review: ");
+        JTextField campoTitulo = new JTextField(20);
+        JLabel labelDescricao = new JLabel("Descrição da Review: ");
+        JTextArea campoDescricao = new JTextArea(5, 20);
+        campoDescricao.setLineWrap(true);
+        campoDescricao.setWrapStyleWord(true);
+        JScrollPane scrollDescricao = new JScrollPane(campoDescricao);
+        JLabel labelNota = new JLabel("Nota (1 a 5): ");
+        JTextField campoNota = new JTextField(5);
+        JButton botaoEnviar = new JButton("Adicionar Review");
+        botaoEnviar.addActionListener(e -> {
+            if(!Validacao.ehValidoTituloReview(campoTitulo.getText())) {
+                reportarErro("Título da review deve ter entre 3 e 30 caracteres.");
+                return;
+            } else if(!Validacao.ehValidoDescricaoReview(campoDescricao.getText())) {
+                reportarErro("Descrição da review deve ter no máximo 250 caracteres.");
+                return;
+            } else if(!Validacao.ehValidoNotaReview(campoNota.getText())) {
+                reportarErro("Nota da review deve ser um número inteiro entre 1 e 5.");
+                return;
+            }
+            String titulo = campoTitulo.getText();
+            String descricao = campoDescricao.getText();
+            int nota = Integer.parseInt(campoNota.getText());
+
+            sendCriarReviewCallback.sendCriarReview(filme.getId(), nota, titulo, descricao);
+        });
+
+        painelAdicionarReview.add(botaoVoltar);
+        painelAdicionarReview.add(labelTitulo);
+        painelAdicionarReview.add(campoTitulo);
+        painelAdicionarReview.add(labelDescricao);
+        painelAdicionarReview.add(scrollDescricao);
+        painelAdicionarReview.add(labelNota);
+        painelAdicionarReview.add(campoNota);
+        painelAdicionarReview.add(botaoEnviar);
+
+        this.setContentPane(painelAdicionarReview);
+        this.repaint();
+        this.revalidate();
+    }
+
+    void telaReviewsFilme(Movie filme, ArrayList<Review> reviews) {
+        JPanel painelReviewsFilme = new JPanel();
+        painelReviewsFilme.setLayout(new BoxLayout(painelReviewsFilme, BoxLayout.Y_AXIS));
+
+        JButton botaoVoltar = new JButton("Voltar");
+        botaoVoltar.addActionListener(e -> {
+            irParaTelaFilmes();
+        });
+
+        JLabel labelTitulo = new JLabel("Reviews do Filme: " + filme.getTitle());
+
+        JScrollPane scrollPaneReviews = new JScrollPane();
+        JPanel listaReviewsPanel = new JPanel();
+        listaReviewsPanel.setLayout(new BoxLayout(listaReviewsPanel, BoxLayout.Y_AXIS));
+        listaReviewsPanel.setMaximumSize(new java.awt.Dimension(600, Integer.MAX_VALUE));
+        scrollPaneReviews.setViewportView(listaReviewsPanel);
+        scrollPaneReviews.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
+        scrollPaneReviews.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+
+        for(Review review : reviews) {
+            JButton reviewBotao = new JButton("Filme: "+ filme.getTitle() + " | Título: " + review.getTitle() + " | Nota: " + (int)review.getRating() + " | Data: " + review.getDate() + (review.wasEdited ? " (Editada)" : ""));
+            reviewBotao.setHorizontalAlignment(SwingConstants.LEFT);
+            reviewBotao.setToolTipText("<html><b>Descrição da Review:</b> " + review.getDescription() + "</html>");
+            reviewBotao.setPreferredSize(new java.awt.Dimension(600, 40));
+            reviewBotao.addActionListener(e -> {
+                if(isAdmin) {
+                    int option = JOptionPane.showConfirmDialog(
+                        this,
+                        "Tem certeza de que deseja excluir a review abaixo do usuário " + review.getUsername() + "? Esta ação é irreversível" +
+                        ":\n\nFilme: "+ filme.getTitle() + "\nTítulo: " + review.getTitle() + "\nNota: " + (int)review.getRating() + "\nData: " + review.getDate() + (review.wasEdited ? " (Editada)" : "") + "\n\nDescrição:\n" + review.getDescription(),
+                        "Confirmação",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE);
+                    if (option == JOptionPane.YES_OPTION) {
+                        sendExcluirReviewCallback.sendExcluirReview(review.getId());
+                    }
+                } else
+                    mostrarMensagem("Review de " + review.getUsername() + ":\n\nFilme: "+ filme.getTitle() + "\nTítulo: " + review.getTitle() + "\nNota: " + (int)review.getRating() + "\nData: " + review.getDate() + (review.wasEdited ? " (Editada)" : "") + "\n\nDescrição:\n" + review.getDescription());
+            });
+            listaReviewsPanel.add(reviewBotao);
+            System.out.println("Adicionado botão para review: " + review.getTitle());
+        }
+
+        painelReviewsFilme.add(botaoVoltar);
+        painelReviewsFilme.add(labelTitulo);
+        painelReviewsFilme.add(scrollPaneReviews);
+
+        this.setContentPane(painelReviewsFilme);
+        this.repaint();
+        this.revalidate();
+    }
+
+    void telaEditarReview(Movie filme, Review review) {
+        JPanel painelEditarReview = new JPanel();
+        painelEditarReview.setLayout(new BoxLayout(painelEditarReview, BoxLayout.Y_AXIS));
+
+        JButton botaoVoltar = new JButton("Voltar");
+        botaoVoltar.addActionListener(e -> {
+            telaFilmeEscolhido(filme, review);
+        });
+
+        JButton botaoExcluirReview = new JButton("Excluir Review");
+        botaoExcluirReview.addActionListener(e -> {
+            int option = JOptionPane.showConfirmDialog(
+                this,
+                "Tem certeza de que deseja excluir sua review \"" + review.getTitle() + "\"? Esta ação é irreversível.",
+                "Confirmação",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+            if (option == JOptionPane.YES_OPTION) {
+                sendExcluirReviewCallback.sendExcluirReview(review.getId());
+            }
+        });
+
+        JLabel labelTitulo = new JLabel("Título da Review: ");
+        JTextField campoTitulo = new JTextField(review.getTitle(), 20);
+        JLabel labelDescricao = new JLabel("Descrição da Review: ");
+        JTextArea campoDescricao = new JTextArea(review.getDescription(), 5, 20);
+        campoDescricao.setLineWrap(true);
+        campoDescricao.setWrapStyleWord(true);
+        JScrollPane scrollDescricao = new JScrollPane(campoDescricao);
+        JLabel labelNota = new JLabel("Nota (1 a 5): ");
+        JTextField campoNota = new JTextField(String.valueOf((int)review.getRating()), 5);
+        JButton botaoEnviar = new JButton("Salvar Alterações");
+        botaoEnviar.addActionListener(e -> {
+            if(!Validacao.ehValidoTituloReview(campoTitulo.getText())) {
+                reportarErro("Título da review deve ter entre 3 e 30 caracteres.");
+                return;
+            } else if(!Validacao.ehValidoDescricaoReview(campoDescricao.getText())) {
+                reportarErro("Descrição da review deve ter no máximo 250 caracteres.");
+                return;
+            } else if(!Validacao.ehValidoNotaReview(campoNota.getText())) {
+                reportarErro("Nota da review deve ser um número inteiro entre 1 e 5.");
+                return;
+            }
+            String titulo = campoTitulo.getText();
+            String descricao = campoDescricao.getText();
+            int nota = Integer.parseInt(campoNota.getText());
+
+            sendEditarReviewCallback.sendEditarReview(review.getId(), nota, titulo, descricao);
+        });
+
+        campoTitulo.setText(review.getTitle());
+        campoDescricao.setText(review.getDescription());
+        campoNota.setText(String.valueOf((int)review.getRating()));
+
+        painelEditarReview.add(botaoVoltar);
+        painelEditarReview.add(botaoExcluirReview);
+        painelEditarReview.add(labelTitulo);
+        painelEditarReview.add(campoTitulo);
+        painelEditarReview.add(labelDescricao);
+        painelEditarReview.add(scrollDescricao);
+        painelEditarReview.add(labelNota);
+        painelEditarReview.add(campoNota);
+        painelEditarReview.add(botaoEnviar);
+
+        this.setContentPane(painelEditarReview);
         this.repaint();
         this.revalidate();
     }

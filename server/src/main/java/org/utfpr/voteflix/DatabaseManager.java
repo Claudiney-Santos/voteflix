@@ -39,6 +39,8 @@ public class DatabaseManager {
 
         addDefaultGenres(connection);
 
+        populateDb(connection);
+
         addDefaultAdminUser(connection);
         updateUserPassword(connection, "admin", "admin");
 
@@ -97,7 +99,7 @@ public class DatabaseManager {
                 "rating double not null," +
                 "title text not null," +
                 "description text not null," +
-                "created_at datetime default current_timestamp," +
+                "created_at datetime default current_date," +
                 "is_edited integer default 0," +
                 "foreign key (movie_id) references movies(id)," +
                 "foreign key (user_id) references users(id)" +
@@ -105,6 +107,22 @@ public class DatabaseManager {
         );
 
         System.out.println("Schema do banco de dados verificado/criado com sucesso.");
+    }
+     
+    private static void populateDb(Connection connection) throws SQLException {
+        Statement statement = connection.createStatement();
+        // Check if admin user already exists
+        var resultSet = statement.executeQuery("SELECT COUNT(*) AS count FROM users WHERE username = 'admin'");
+        if (resultSet.next() && resultSet.getInt("count") == 0) {
+            // Insert default admin user with password 'admin123'
+            statement.executeUpdate(
+                "INSERT INTO users (username, password, is_admin) VALUES ('admin', 'admin', 1)"
+            );
+            System.out.println("Usuário administrador padrão criado: username='admin', password='admin'");
+        } else {
+            System.out.println("Usuário administrador já existe.");
+
+        }
     }
 
     private static void addDefaultGenres(Connection connection) throws SQLException {
@@ -114,13 +132,35 @@ public class DatabaseManager {
         };
 
         PreparedStatement preparedStatement = connection.prepareStatement(
-            "INSERT OR IGNORE INTO genres (name) VALUES (?)"
+"insert into users (username, password, is_admin) values ('gustavo', '1234', 0);" +
+"insert into movies (title, year, director, synopsis) values ('Madagascar', 2005, 'Eric Darnell', 'Um grupo de animais do zoológico de Nova York acaba indo parar na ilha de Madagascar, onde enfrentam desafios para sobreviver na natureza selvagem.');" +
+"insert into movie_genres (movie_id, genre_id) values (1, 1);" +
+"insert into movie_genres (movie_id, genre_id) values (1, 2);" +
+"insert into movies (title, year, director, synopsis) values ('A Origem', 2010, 'Christopher Nolan', 'Um ladrão especializado em roubar segredos através dos sonhos é contratado para implantar uma ideia na mente de um alvo, enfrentando desafios complexos no processo.');" +
+"insert into movie_genres (movie_id, genre_id) values (2, 1);" +
+"insert into movie_genres (movie_id, genre_id) values (2, 2);" +
+"insert into movies (title, year, director, synopsis) values ('O Senhor dos Anéis', 2001, 'Peter Jackson', 'Um jovem hobbit embarca em uma jornada épica para destruir um anel poderoso que ameaça a Terra Média, acompanhado por um grupo diversificado de companheiros.');" +
+"insert into movie_genres (movie_id, genre_id) values (3, 1);" +
+"insert into movie_genres (movie_id, genre_id) values (3, 2);" +
+"insert into movies (title, year, director, synopsis) values ('Toy Story', 1995, 'John Lasseter', 'Os brinquedos de um menino ganham vida quando ele não está por perto, e um cowboy de brinquedo chamado Woody enfrenta desafios quando um novo brinquedo, Buzz Lightyear, chega.');" +
+"insert into movie_genres (movie_id, genre_id) values (4, 1);" +
+"insert into movie_genres (movie_id, genre_id) values (4, 2);" +
+"insert into reviews (movie_id, user_id, rating, title, description) values (1, 2, 2.0, 'Pequena que acabou', 'Muito bom mesmo!');" +
+"insert into reviews (movie_id, user_id, rating, title, description) values (2, 2, 5.0, 'Bah', 'Tri bom!');" +
+"insert into reviews (movie_id, user_id, rating, title, description) values (3, 2, 1.0, 'Overrated', 'Não tem nada que supere');" +
+"update movies set " +
+    "rating = (" +
+        "select coalesce(avg(rating), 0) " +
+        "from reviews " +
+        "where reviews.movie_id = movies.id" +
+    ")," +
+    "review_count = (" +
+        "select count(id) " +
+        "from reviews " +
+        "where reviews.movie_id = movies.id" +
+    ");"
         );
-        for (String genre : defaultGenres) {
-            preparedStatement.setString(1, genre);
-            preparedStatement.executeUpdate();
-        }
-        System.out.println("Gêneros padrão adicionados ao banco de dados.");
+        preparedStatement.executeUpdate();
     }
 
     private static void addDefaultAdminUser(Connection connection) throws SQLException {
@@ -319,7 +359,7 @@ public class DatabaseManager {
             }
 
             for(Review review : reviews)
-                computeMovieReviews(review.getMovieId());
+                computeMovieReviews(connection, review.getMovieId());
         } catch(SQLException e) {
             e.printStackTrace();
             throw e;
@@ -653,9 +693,8 @@ public class DatabaseManager {
         }
     }
 
-    public static void updateMovieRatingAndReviewCount(int movieId, double newRating, int newReviewCount) throws SQLException {
-        try(Connection connection = DatabaseManager.getConnection();
-            PreparedStatement preparedStatement = connection.prepareStatement(
+    public static void updateMovieRatingAndReviewCount(Connection connection, int movieId, double newRating, int newReviewCount) throws SQLException {
+        try(PreparedStatement preparedStatement = connection.prepareStatement(
                 "UPDATE movies SET rating = ?, review_count = ? WHERE id = ?"
             )) {
             preparedStatement.setDouble(1, newRating);
@@ -669,9 +708,8 @@ public class DatabaseManager {
         }
     }
 
-    public static void computeMovieReviews(int movieId) throws SQLException {
-        try(Connection connection = DatabaseManager.getConnection();
-            PreparedStatement preparedStatement = connection.prepareStatement(
+    public static void computeMovieReviews(Connection connection, int movieId) throws SQLException {
+        try(PreparedStatement preparedStatement = connection.prepareStatement(
                 "SELECT AVG(rating) AS avg_rating, COUNT(*) AS review_count FROM reviews WHERE movie_id = ?"
             )) {
             preparedStatement.setInt(1, movieId);
@@ -679,9 +717,9 @@ public class DatabaseManager {
             if (resultSet.next()) {
                 double avgRating = resultSet.getDouble("avg_rating");
                 int reviewCount = resultSet.getInt("review_count");
-                updateMovieRatingAndReviewCount(movieId, avgRating, reviewCount);
+                updateMovieRatingAndReviewCount(connection, movieId, avgRating, reviewCount);
             } else {
-                updateMovieRatingAndReviewCount(movieId, 0.0, 0);
+                updateMovieRatingAndReviewCount(connection, movieId, 0.0, 0);
             }
         } catch(SQLException e) {
             e.printStackTrace();
@@ -803,6 +841,33 @@ public class DatabaseManager {
         }
     }
 
+    public static Review getReview(Connection connection, int reviewId) throws SQLException {
+        try(PreparedStatement preparedStatement = connection.prepareStatement(
+                "SELECT r.id, r.movie_id, r.user_id, r.rating, r.title, r.description, r.created_at, r.is_edited, u.username " +
+                "FROM reviews r " +
+                "JOIN users u ON r.user_id = u.id " +
+                "WHERE r.id = ?"
+            )) {
+            preparedStatement.setInt(1, reviewId);
+            var resultSet = preparedStatement.executeQuery();
+            if (resultSet.next()) {
+                int id = resultSet.getInt("id");
+                int movieId = resultSet.getInt("movie_id");
+                String username = resultSet.getString("username");
+                double rating = resultSet.getDouble("rating");
+                String title = resultSet.getString("title");
+                String description = resultSet.getString("description");
+                String createdAt = resultSet.getString("created_at");
+                boolean isEdited = resultSet.getInt("is_edited") == 1;
+                return new Review(id, movieId, username, rating, title, description, createdAt, isEdited);
+            }
+            return null;
+        } catch(SQLException e) {
+            e.printStackTrace();
+            throw e;
+        }
+    }
+
     public static void updateReview(int reviewId, double rating, String title, String description) throws SQLException, NoSuchElementException {
         try(Connection connection = DatabaseManager.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(
@@ -815,6 +880,7 @@ public class DatabaseManager {
             preparedStatement.setInt(5, reviewId);
             int rowsAffected = preparedStatement.executeUpdate();
             if (rowsAffected > 0) {
+                computeMovieReviews(connection, getReview(connection, reviewId).getMovieId());
                 System.out.println("Review atualizada com sucesso: reviewId=" + reviewId);
             } else {
                 System.out.println("Nenhuma review encontrada para atualização: reviewId=" + reviewId);
@@ -842,6 +908,7 @@ public class DatabaseManager {
             preparedStatement.setString(5, description);
             preparedStatement.executeUpdate();
             System.out.println("Review adicionada com sucesso: movieId=" + movieId + ", userId=" + userId);
+            computeMovieReviews(connection, movieId);
         } catch(SQLException e) {
             e.printStackTrace();
             throw e;
@@ -857,8 +924,8 @@ public class DatabaseManager {
             preparedStatement.setInt(2, userId);
             int rowsAffected = preparedStatement.executeUpdate();
             if (rowsAffected > 0) {
-                computeMovieReviews(movieId);
                 System.out.println("Review removida com sucesso: movieId=" + movieId + ", userId=" + userId);
+                computeMovieReviews(connection, movieId);
             } else {
                 System.out.println("Nenhuma review encontrada para remoção: movieId=" + movieId + ", userId=" + userId);
                 throw new NoSuchElementException("Nenhuma review encontrada para remoção: movieId=" + movieId + ", userId=" + userId);
@@ -874,7 +941,7 @@ public class DatabaseManager {
             PreparedStatement preparedStatement = connection.prepareStatement(
                 "DELETE FROM reviews WHERE id = ?"
             )) {
-            Review review = getReview(reviewId);
+            Review review = getReview(connection, reviewId);
             if(review == null) {
                 System.out.println("Nenhuma review encontrada para remoção: reviewId=" + reviewId);
                 throw new NoSuchElementException("Nenhuma review encontrada para remoção: reviewId=" + reviewId);
@@ -883,7 +950,7 @@ public class DatabaseManager {
             preparedStatement.setInt(1, reviewId);
             int rowsAffected = preparedStatement.executeUpdate();
             if (rowsAffected > 0) {
-                computeMovieReviews(movieId);
+                computeMovieReviews(connection, movieId);
                 System.out.println("Review removida com sucesso: movieId=" + movieId + ", reviewId=" + reviewId);
             } else {
                 System.out.println("Nenhuma review encontrada para remoção: movieId=" + movieId + ", reviewId=" + reviewId);

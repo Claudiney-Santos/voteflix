@@ -17,7 +17,7 @@ public class Review {
         this.rating = rating;
         this.title = title;
         this.description = description;
-        this.date = date;
+        setDate(date);
         this.wasEdited = wasEdited;
     }
 
@@ -74,6 +74,10 @@ public class Review {
     }
 
     public void setDate(String date) {
+        if(date.matches("^\\d{4}-\\d{2}-\\d{2}$")) {
+            String[] parts = date.split("-");
+            date = parts[2] + "/" + parts[1] + "/" + parts[0];
+        }
         this.date = date;
     }
 

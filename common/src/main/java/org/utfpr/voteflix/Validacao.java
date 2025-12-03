@@ -43,14 +43,18 @@ public class Validacao {
 
     static public boolean ehValidoTituloReview(String tituloReview) {
         return tituloReview != null && !tituloReview.isEmpty()
-            && tituloReview.length() >= 3 && tituloReview.length() <= 50;
+            && tituloReview.length() >= 3 && tituloReview.length() <= 30;
     }
 
-    static public boolean ehValidoNotaReview(int ratingReview) {
-        return ratingReview >= 1 && ratingReview <= 5;
+    static public boolean ehValidoNotaReview(String ratingReview) {
+        return ratingReview != null && ratingReview.matches("^[1-5]$");
     }
 
     static public boolean ehValidoDescricaoReview(String descricaoReview) {
         return descricaoReview != null && descricaoReview.length() <= 250;
+    }
+
+    static public boolean ehValidoEditadoReview(String editadoReview) {
+        return editadoReview != null && (editadoReview.equals("true") || editadoReview.equals("false"));
     }
 }
