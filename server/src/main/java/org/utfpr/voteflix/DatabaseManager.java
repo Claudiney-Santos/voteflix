@@ -39,7 +39,7 @@ public class DatabaseManager {
 
         addDefaultGenres(connection);
 
-        populateDb(connection);
+        // populateDb(connection);
 
         addDefaultAdminUser(connection);
         updateUserPassword(connection, "admin", "admin");
@@ -110,27 +110,6 @@ public class DatabaseManager {
     }
      
     private static void populateDb(Connection connection) throws SQLException {
-        Statement statement = connection.createStatement();
-        // Check if admin user already exists
-        var resultSet = statement.executeQuery("SELECT COUNT(*) AS count FROM users WHERE username = 'admin'");
-        if (resultSet.next() && resultSet.getInt("count") == 0) {
-            // Insert default admin user with password 'admin123'
-            statement.executeUpdate(
-                "INSERT INTO users (username, password, is_admin) VALUES ('admin', 'admin', 1)"
-            );
-            System.out.println("Usuário administrador padrão criado: username='admin', password='admin'");
-        } else {
-            System.out.println("Usuário administrador já existe.");
-
-        }
-    }
-
-    private static void addDefaultGenres(Connection connection) throws SQLException {
-        String[] defaultGenres = {
-            "Ação", "Aventura", "Comédia", "Drama", "Fantasia", "Ficção Científica", "Terror",
-            "Romance", "Documentário", "Musical", "Animação"
-        };
-
         PreparedStatement preparedStatement = connection.prepareStatement(
 "insert into users (username, password, is_admin) values ('gustavo', '1234', 0);" +
 "insert into movies (title, year, director, synopsis) values ('Madagascar', 2005, 'Eric Darnell', 'Um grupo de animais do zoológico de Nova York acaba indo parar na ilha de Madagascar, onde enfrentam desafios para sobreviver na natureza selvagem.');" +
@@ -161,6 +140,24 @@ public class DatabaseManager {
     ");"
         );
         preparedStatement.executeUpdate();
+    }
+
+    private static void addDefaultGenres(Connection connection) throws SQLException {
+        String[] defaultGenres = {
+            "Ação", "Aventura", "Comédia", "Drama", "Fantasia", "Ficção Científica", "Terror",
+            "Romance", "Documentário", "Musical", "Animação"
+        };
+
+        PreparedStatement preparedStatement = connection.prepareStatement(
+            "INSERT OR IGNORE INTO genres (name) VALUES (?)"
+        );
+
+        for (String genre : defaultGenres) {
+            preparedStatement.setString(1, genre);
+            preparedStatement.executeUpdate();
+        }
+
+        System.out.println("Gêneros padrão adicionados ao banco de dados.");
     }
 
     private static void addDefaultAdminUser(Connection connection) throws SQLException {
