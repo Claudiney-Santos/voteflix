@@ -8,7 +8,7 @@ let
   fs          = lib.fileset;
   sourceFiles = fs.intersection (fs.gitTracked ./.) (fs.unions [ ./pom.xml ./common ./client ./server ]);
   pname       = "voteflix";
-  version     = "0.3.4";
+  version     = "0.4.0";
   clientJar   = "client-${version}.jar";
   commonJar   = "common-${version}.jar";
   serverJar   = "server-${version}.jar";
