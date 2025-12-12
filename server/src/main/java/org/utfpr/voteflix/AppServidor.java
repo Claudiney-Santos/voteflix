@@ -165,6 +165,31 @@ public class AppServidor extends SwingWorker<Void, Void> {
             }
         });
 
+        processamentoServidor.setCallbackCriarReview((token, idFilme, tituloReview, descricaoReview, ratingReview) -> {
+            try {
+                Claims claims = validarToken(token);
+                String username = (String) claims.get("username");
+                String funcao = (String) claims.get("funcao");
+                int idUsuario = (int) claims.get("id");
+                if(funcao.equals("admin"))
+                    throw ProtocoloException.erroCodigo(403);
+                if(!DatabaseManager.isMovieIdRegistered(idFilme))
+                    throw ProtocoloException.erroCodigo(404);
+                if(DatabaseManager.getReview(idFilme, idUsuario) != null)
+                    throw ProtocoloException.erroCodigo(409);
+                double ratingReviewDouble = (double) ratingReview;
+                DatabaseManager.addReview(idFilme, idUsuario, ratingReviewDouble, tituloReview, descricaoReview);
+                SwingUtilities.invokeLater(() -> {
+                    adicionarAoLog("Usuário " + username + " criou review para o filme de id " + idFilme + " com sucesso.");
+                });
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+
         processamentoServidor.setCallbackCriarUsuario((username, password) -> {
             if(DatabaseManager.isUserRegistered(username))
                 throw ProtocoloException.erroCodigo(409);
@@ -178,6 +203,37 @@ public class AppServidor extends SwingWorker<Void, Void> {
             try {
                 validarToken(token);
                 return DatabaseManager.getAllMovies();
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+
+        processamentoServidor.setCallbackListarReviewsUsuario(token -> {
+            try {
+                Claims claims = validarToken(token);
+                String funcao = (String) claims.get("funcao");
+                int id = (int) claims.get("id");
+                if(funcao.equals("admin"))
+                    throw ProtocoloException.erroCodigo(403);
+                return DatabaseManager.getUserReviews(id);
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+        processamentoServidor.setCallbackBuscarFilmesPorId((token, idFilme) -> {
+            try {
+                validarToken(token);
+                Movie movie = DatabaseManager.getMovieById(idFilme);
+                if(movie == null)
+                    throw ProtocoloException.erroCodigo(404);
+                ArrayList<Review> reviews = DatabaseManager.getMovieReviews(idFilme);
+                return new Pair<Movie, ArrayList<Review>>(movie, reviews);
             } catch (ProtocoloException e) {
                 throw e;
             } catch (Exception e) {
@@ -238,6 +294,30 @@ public class AppServidor extends SwingWorker<Void, Void> {
             }
         });
 
+        processamentoServidor.setCallbackEditarReview((token, idReview, novoTituloReview, novaDescricaoReview, novoRatingReview) -> {
+            try {
+                Claims claims = validarToken(token);
+                String username = (String) claims.get("username");
+                String funcao = (String) claims.get("funcao");
+                int idUsuario = (int) claims.get("id");
+                if(funcao.equals("admin"))
+                    throw ProtocoloException.erroCodigo(403);
+                Review review = DatabaseManager.getReview(idReview);
+                if(review == null || !review.getUsername().equals(username))
+                    throw ProtocoloException.erroCodigo(404);
+                double novoRatingReviewDouble = (double) novoRatingReview;
+                DatabaseManager.updateReview(idReview, novoRatingReviewDouble, novoTituloReview, novaDescricaoReview);
+                SwingUtilities.invokeLater(() -> {
+                    adicionarAoLog("Usuário " + username + " editou sua review com id " + idReview + " com sucesso.");
+                });
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+
         processamentoServidor.setCallbackAdminEditarUsuario((token, idUsuario, novaSenha) -> {
             try {
                 Claims claims = validarToken(token);
@@ -286,6 +366,32 @@ public class AppServidor extends SwingWorker<Void, Void> {
                 DatabaseManager.removeMovie(idFilme);
                 SwingUtilities.invokeLater(() -> {
                     adicionarAoLog("Filme com id " + idFilme + " excluído com sucesso pelo admin.");
+                });
+            } catch (ProtocoloException e) {
+                throw e;
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+                throw ProtocoloException.erroCodigo(500);
+            }
+        });
+
+        processamentoServidor.setCallbackExcluirReview((token, idReview) -> {
+            try {
+                Claims claims = validarToken(token);
+                String username = (String) claims.get("username");
+                String funcao = (String) claims.get("funcao");
+                int idUsuario = (int) claims.get("id");
+                Review review = DatabaseManager.getReview(idReview);
+                if(review == null)
+                    throw ProtocoloException.erroCodigo(404);
+                else if(!review.getUsername().equals(username) && !funcao.equals("admin"))
+                    throw ProtocoloException.erroCodigo(403);
+                DatabaseManager.removeReview(idReview);
+                SwingUtilities.invokeLater(() -> {
+                    if(funcao.equals("admin"))
+                        adicionarAoLog("Admin excluiu a review com id " + idReview + " do usuário " + review.getUsername() + " com sucesso.");
+                    else
+                        adicionarAoLog("Usuário " + username + " excluiu sua review com id " + idReview + " com sucesso.");
                 });
             } catch (ProtocoloException e) {
                 throw e;

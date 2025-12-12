@@ -13,14 +13,19 @@ public class ProcessamentoServidor {
     protected CallbackValidateLogin callbackValidateLogin;
     protected CallbackValidateLogout callbackValidateLogout;
     protected CallbackCriarFilme callbackCriarFilme;
+    protected CallbackCriarReview callbackCriarReview;
     protected CallbackCriarUsuario callbackCriarUsuario;
     protected CallbackListarFilmes callbackListarFilmes;
+    protected CallbackListarReviewsUsuario callbackListarReviewsUsuario;
+    protected CallbackBuscarFilmesPorId callbackBuscarFilmesPorId;
     protected CallbackListarUsuarios callbackListarUsuarios;
     protected CallbackListarUsuarioProprio callbackListarUsuarioProprio;
     protected CallbackAdminEditarFilme callbackAdminEditarFilme;
+    protected CallbackEditarReview callbackEditarReview;
     protected CallbackAdminEditarUsuario callbackAdminEditarUsuario;
     protected CallbackEditarProprioUsuario callbackEditarProprioUsuario;
     protected CallbackAdminExcluirFilme callbackAdminExcluirFilme;
+    protected CallbackExcluirReview callbackExcluirReview;
     protected CallbackAdminExcluirUsuario callbackAdminExcluirUsuario;
     protected CallbackExcluirProprioUsuario callbackExcluirProprioUsuario;
 
@@ -44,12 +49,24 @@ public class ProcessamentoServidor {
         void criarFilme(String token, String titulo, int ano, String diretor, String sinopse, ArrayList<Genre> generos) throws Exception;
     }
 
+    public interface CallbackCriarReview {
+        void criarReview(String token, int idFilme, String titulo, String descricao, int nota) throws Exception;
+    }
+
     public interface CallbackCriarUsuario {
         void criarUsuario(String username, String password) throws Exception;
     }
 
     public interface CallbackListarFilmes {
         ArrayList<Movie> listarFilmes(String token) throws Exception;
+    }
+
+    public interface CallbackListarReviewsUsuario {
+        ArrayList<Review> listarReviewsUsuario(String token) throws Exception;
+    }
+
+    public interface CallbackBuscarFilmesPorId {
+        Pair<Movie, ArrayList<Review>> buscarFilmesPorId(String token, int idFilme) throws Exception;
     }
 
     public interface CallbackListarUsuarios {
@@ -64,6 +81,10 @@ public class ProcessamentoServidor {
         void adminEditarFilme(String token, int id, String titulo, int ano, String diretor, String sinopse, ArrayList<Genre> generos) throws Exception;
     }
 
+    public interface CallbackEditarReview {
+        void editarReview(String token, int id, String titulo, String descricao, int nota) throws Exception;
+    }
+
     public interface CallbackAdminEditarUsuario {
         void adminEditarUsuario(String token, int id, String newPassword) throws Exception;
     }
@@ -76,30 +97,16 @@ public class ProcessamentoServidor {
         void adminExcluirFilme(String token, int id) throws Exception;
     }
 
+    public interface CallbackExcluirReview {
+        void excluirReview(String token, int id) throws Exception;
+    }
+
     public interface CallbackAdminExcluirUsuario {
         void adminExcluirUsuario(String token, int id) throws Exception;
     }
 
     public interface CallbackExcluirProprioUsuario {
         void excluirProprioUsuario(String token) throws Exception;
-    }
-
-    ProcessamentoServidor() {
-        this.callbackOnLogin = null;
-        this.callbackValidateLogin = null;
-        this.callbackOnLogout = null;
-        this.callbackValidateLogout = null;
-        this.callbackCriarFilme = null;
-        this.callbackCriarUsuario = null;
-        this.callbackListarFilmes = null;
-        this.callbackListarUsuarios = null;
-        this.callbackListarUsuarioProprio = null;
-        this.callbackAdminEditarFilme = null;
-        this.callbackAdminEditarUsuario = null;
-        this.callbackEditarProprioUsuario = null;
-        this.callbackAdminExcluirFilme = null;
-        this.callbackAdminExcluirUsuario = null;
-        this.callbackExcluirProprioUsuario = null;
     }
 
     public void setCallbackOnLogin(CallbackOnLogin callback) {
@@ -122,12 +129,24 @@ public class ProcessamentoServidor {
         this.callbackCriarFilme = callback;
     }
 
+    public void setCallbackCriarReview(CallbackCriarReview callback) {
+        this.callbackCriarReview = callback;
+    }
+
     public void setCallbackCriarUsuario(CallbackCriarUsuario callback) {
         this.callbackCriarUsuario = callback;
     }
 
     public void setCallbackListarFilmes(CallbackListarFilmes callback) {
         this.callbackListarFilmes = callback;
+    }
+
+    public void setCallbackListarReviewsUsuario(CallbackListarReviewsUsuario callback) {
+        this.callbackListarReviewsUsuario = callback;
+    }
+
+    public void setCallbackBuscarFilmesPorId(CallbackBuscarFilmesPorId callback) {
+        this.callbackBuscarFilmesPorId = callback;
     }
 
     public void setCallbackListarUsuarios(CallbackListarUsuarios callback) {
@@ -146,12 +165,20 @@ public class ProcessamentoServidor {
         this.callbackAdminEditarUsuario = callback;
     }
 
+    public void setCallbackEditarReview(CallbackEditarReview callback) {
+        this.callbackEditarReview = callback;
+    }
+
     public void setCallbackEditarProprioUsuario(CallbackEditarProprioUsuario callback) {
         this.callbackEditarProprioUsuario = callback;
     }
 
     public void setCallbackAdminExcluirFilme(CallbackAdminExcluirFilme callback) {
         this.callbackAdminExcluirFilme = callback;
+    }
+
+    public void setCallbackExcluirReview(CallbackExcluirReview callback) {
+        this.callbackExcluirReview = callback;
     }
 
     public void setCallbackAdminExcluirUsuario(CallbackAdminExcluirUsuario callback) {
@@ -220,8 +247,21 @@ public class ProcessamentoServidor {
                     }
                     break;
                 case "CRIAR_REVIEW":
-                    resposta.setErro(ProtocoloException.erroCodigo(400));
-                    protocoloRetorno = new ProtocoloRetorno(400);
+                    token = json.getString("token");
+                    JSONObject review = json.getJSONObject("review");
+                    String idFilme = review.getString("id_filme");
+                    titulo = review.getString("titulo");
+                    String descricao = review.getString("descricao");
+                    String nota = review.getString("nota");
+                    try {
+                        processarCriarReview(token, idFilme, titulo, descricao, nota);
+                        protocoloRetorno = new ProtocoloRetorno(201);
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        protocoloRetorno = new ProtocoloRetorno(e);
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                    }
                     break;
                 case "CRIAR_USUARIO":
                     JSONObject novoUsuario = json.getJSONObject("usuario");
@@ -244,30 +284,7 @@ public class ProcessamentoServidor {
                         protocoloRetorno = new ProtocoloRetorno(200);
                         JSONArray filmesArray = new JSONArray();
                         for(Movie filmeObj : filmes) {
-                            JSONObject filmeJson = new JSONObject();
-                            String idFilme = Integer.toString(filmeObj.getId());
-                            String tituloFilme = filmeObj.getTitle();
-                            String anoFilme = Integer.toString(filmeObj.getYear());
-                            while(anoFilme.length() < 3) {
-                                anoFilme = "0" + anoFilme;
-                            }
-                            String diretorFilme = filmeObj.getDirector();
-                            String sinopseFilme = filmeObj.getSynopsis();
-                            String notaFilme = Double.toString(filmeObj.getAverageRating());
-                            String qntAvaliacoesFilme = Integer.toString(filmeObj.getVoteCount());
-                            filmeJson.put("id", idFilme);
-                            filmeJson.put("titulo", tituloFilme);
-                            filmeJson.put("ano", anoFilme);
-                            filmeJson.put("diretor", diretorFilme);
-                            filmeJson.put("sinopse", sinopseFilme);
-                            JSONArray generosJson = new JSONArray();
-                            for(Genre genero : filmeObj.getGenres()) {
-                                String generoFilme = genero.getDisplayName();
-                                generosJson.put(generoFilme);
-                            }
-                            filmeJson.put("genero", generosJson);
-                            filmeJson.put("nota", notaFilme);
-                            filmeJson.put("qtd_avaliacoes", qntAvaliacoesFilme);
+                            JSONObject filmeJson = movieToJSON(filmeObj);
                             filmesArray.put(filmeJson);
                         }
                         respostaJson.put("filmes", filmesArray);
@@ -279,12 +296,46 @@ public class ProcessamentoServidor {
                     }
                     break;
                 case "LISTAR_REVIEWS_USUARIO":
-                    resposta.setErro(ProtocoloException.erroCodigo(400));
-                    protocoloRetorno = new ProtocoloRetorno(400);
+                    token = json.getString("token");
+                    try {
+                        ArrayList<Review> reviews = processarListarReviewsUsuario(token);
+                        protocoloRetorno = new ProtocoloRetorno(200);
+                        JSONArray reviewsArray = new JSONArray();
+                        for(Review reviewObj : reviews) {
+                            JSONObject reviewJson = reviewToJSON(reviewObj);
+                            reviewsArray.put(reviewJson);
+                        }
+                        respostaJson.put("reviews", reviewsArray);
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        protocoloRetorno = new ProtocoloRetorno(e);
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                    }
                     break;
-                case "BUSCAR_FILMES_ID":
-                    resposta.setErro(ProtocoloException.erroCodigo(400));
-                    protocoloRetorno = new ProtocoloRetorno(400);
+                case "BUSCAR_FILME_ID":
+                    token = json.getString("token");
+                    idFilme = json.getString("id_filme");
+                    try {
+                        Pair<Movie, ArrayList<Review>> filmeEReviews = processarBuscarFilmesPorId(token, idFilme);
+                        JSONObject filmeJson = movieToJSON(filmeEReviews.getFirst());
+                        JSONArray reviewsArray = new JSONArray();
+                        for(Review reviewObj : filmeEReviews.getSecond()) {
+                            JSONObject reviewJson = reviewToJSON(reviewObj);
+                            reviewsArray.put(reviewJson);
+                        }
+                        respostaJson.put("filme", filmeJson);
+                        respostaJson.put("reviews", reviewsArray);
+                        protocoloRetorno = new ProtocoloRetorno(200);
+                        System.out.println("Reviews array: " + reviewsArray.toString());
+                    } catch(ProtocoloException e) {
+                        System.out.println("Erro ao buscar filme por ID: " + e.getMessage());
+                        resposta.setErro(e);
+                        protocoloRetorno = new ProtocoloRetorno(e);
+                    } catch (Exception e) {
+                        System.out.println("Erro ao buscar filme por ID: " + e.getMessage());
+                        resposta.setErro(e);
+                    }
                     break;
                 case "LISTAR_USUARIOS":
                     token = json.getString("token");
@@ -344,8 +395,21 @@ public class ProcessamentoServidor {
                     }
                     break;
                 case "EDITAR_REVIEW":
-                    resposta.setErro(ProtocoloException.erroCodigo(400));
-                    protocoloRetorno = new ProtocoloRetorno(400);
+                    token = json.getString("token");
+                    review = json.getJSONObject("review");
+                    String idReview = review.getString("id");
+                    titulo = review.getString("titulo");
+                    descricao = review.getString("descricao");
+                    nota = review.getString("nota");
+                    try {
+                        processarEditarReview(token, idReview, titulo, descricao, nota);
+                        protocoloRetorno = new ProtocoloRetorno(200);
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        protocoloRetorno = new ProtocoloRetorno(e);
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                    }
                     break;
                 case "ADMIN_EDITAR_USUARIO":
                     token = json.getString("token");
@@ -389,8 +453,17 @@ public class ProcessamentoServidor {
                     }
                     break;
                 case "EXCLUIR_REVIEW":
-                    resposta.setErro(ProtocoloException.erroCodigo(400));
-                    protocoloRetorno = new ProtocoloRetorno(400);
+                    token = json.getString("token");
+                    idReview = json.getString("id");
+                    try {
+                        processarExcluirReview(token, idReview);
+                        protocoloRetorno = new ProtocoloRetorno(200);
+                    } catch(ProtocoloException e) {
+                        resposta.setErro(e);
+                        protocoloRetorno = new ProtocoloRetorno(e);
+                    } catch (Exception e) {
+                        resposta.setErro(e);
+                    }
                     break;
                 case "ADMIN_EXCLUIR_USUARIO":
                     token = json.getString("token");
@@ -486,6 +559,27 @@ public class ProcessamentoServidor {
         callbackCriarFilme.criarFilme(token, titulo, anoFilme, diretor, sinopse, generosValidos);
     }
 
+    protected void processarCriarReview(String token, String idFilme, String titulo, String descricao, String nota) throws Exception {
+        if(callbackCriarReview == null)
+            throw new Exception("Callback de criação de review não foi definido.");
+        try {
+            if(!Validacao.ehValidoTituloReview(titulo))
+                throw ProtocoloException.erroCodigo(405);
+            else if(!Validacao.ehValidoDescricaoReview(descricao))
+                throw ProtocoloException.erroCodigo(405);
+            else if(!Validacao.ehValidoNotaReview(nota))
+                throw ProtocoloException.erroCodigo(405);
+            int notaInt = Integer.parseInt(nota);
+            int idFilmeInt = Integer.parseInt(idFilme);
+            callbackCriarReview.criarReview(token, idFilmeInt, titulo, descricao, notaInt);
+        } catch(NumberFormatException e) {
+            throw ProtocoloException.erroCodigo(405);
+        } catch(Exception e) {
+            throw e;
+        }
+
+    }
+
     protected void processarCriarUsuario(String usuario, String senha) throws Exception {
         if (callbackCriarUsuario == null)
             throw new Exception("Callback de criação de usuário não foi definido.");
@@ -500,6 +594,25 @@ public class ProcessamentoServidor {
         if(callbackListarFilmes == null)
             throw new Exception("Callback de listagem de filmes não foi definido.");
         return callbackListarFilmes.listarFilmes(token);
+    }
+
+    protected ArrayList<Review> processarListarReviewsUsuario(String token) throws Exception {
+        if(callbackListarReviewsUsuario == null)
+            throw new Exception("Callback de listagem de reviews de usuário não foi definido.");
+        return callbackListarReviewsUsuario.listarReviewsUsuario(token);
+    }
+
+    protected Pair<Movie, ArrayList<Review>> processarBuscarFilmesPorId(String token, String idFilme) throws Exception {
+        if(callbackBuscarFilmesPorId == null)
+            throw new Exception("Callback de busca de filmes por ID não foi definido.");
+        try {
+            int idFilmeInt = Integer.parseInt(idFilme);
+            return callbackBuscarFilmesPorId.buscarFilmesPorId(token, idFilmeInt);
+        } catch(NumberFormatException e) {
+            throw ProtocoloException.erroCodigo(405);
+        } catch(Exception e) {
+            throw e;
+        }
     }
 
     protected ArrayList<User> processarListarUsuarios(String token) throws Exception {
@@ -544,6 +657,26 @@ public class ProcessamentoServidor {
         }
     }
 
+    protected void processarEditarReview(String token, String idReview, String titulo, String descricao, String nota) throws Exception {
+        if(callbackEditarReview == null)
+            throw new Exception("Callback de edição de review não foi definido.");
+        try {
+            if(!Validacao.ehValidoTituloReview(titulo))
+                throw ProtocoloException.erroCodigo(405);
+            else if(!Validacao.ehValidoDescricaoReview(descricao))
+                throw ProtocoloException.erroCodigo(405);
+            else if(!Validacao.ehValidoNotaReview(nota))
+                throw ProtocoloException.erroCodigo(405);
+            int notaInt = Integer.parseInt(nota);
+            int idReviewInt = Integer.parseInt(idReview);
+            callbackEditarReview.editarReview(token, idReviewInt, titulo, descricao, notaInt);
+        } catch(NumberFormatException e) {
+            throw ProtocoloException.erroCodigo(405);
+        } catch(Exception e) {
+            throw e;
+        }
+    }
+
     protected void processarAdminEditarUsuario(String token, String id, String senhaNova) throws Exception {
         if(callbackAdminEditarUsuario == null)
             throw new Exception("Callback de edição de usuário por admin não foi definido.");
@@ -580,6 +713,19 @@ public class ProcessamentoServidor {
         }
     }
 
+    protected void processarExcluirReview(String token, String id) throws Exception {
+        if(callbackExcluirReview == null)
+            throw new Exception("Callback de exclusão de review não foi definido.");
+        try {
+            int idInt = Integer.parseInt(id);
+            callbackExcluirReview.excluirReview(token, idInt);
+        } catch(NumberFormatException e) {
+            throw ProtocoloException.erroCodigo(405);
+        } catch(Exception e) {
+            throw e;
+        }
+    }
+
     protected void processarAdminExcluirUsuario(String token, String id) throws Exception {
         if(callbackAdminExcluirUsuario == null)
             throw new Exception("Callback de exclusão de usuário por admin não foi definido.");
@@ -597,5 +743,54 @@ public class ProcessamentoServidor {
         if (callbackExcluirProprioUsuario == null)
             throw new Exception("Callback de exclusão de usuário próprio não foi definido.");
         callbackExcluirProprioUsuario.excluirProprioUsuario(token);
+    }
+
+    protected JSONObject movieToJSON(Movie filmeObj) throws Exception {
+        JSONObject filmeJson = new JSONObject();
+        String idFilme = Integer.toString(filmeObj.getId());
+        String tituloFilme = filmeObj.getTitle();
+        String anoFilme = Integer.toString(filmeObj.getYear());
+        while(anoFilme.length() < 3) {
+            anoFilme = "0" + anoFilme;
+        }
+        String diretorFilme = filmeObj.getDirector();
+        String sinopseFilme = filmeObj.getSynopsis();
+        String notaFilme = Double.toString(filmeObj.getAverageRating());
+        String qntAvaliacoesFilme = Integer.toString(filmeObj.getVoteCount());
+        filmeJson.put("id", idFilme);
+        filmeJson.put("titulo", tituloFilme);
+        filmeJson.put("ano", anoFilme);
+        filmeJson.put("diretor", diretorFilme);
+        filmeJson.put("sinopse", sinopseFilme);
+        JSONArray generosJson = new JSONArray();
+        for(Genre genero : filmeObj.getGenres()) {
+            String generoFilme = genero.getDisplayName();
+            generosJson.put(generoFilme);
+        }
+        filmeJson.put("genero", generosJson);
+        filmeJson.put("nota", notaFilme);
+        filmeJson.put("qtd_avaliacoes", qntAvaliacoesFilme);
+        return filmeJson;
+    }
+
+    protected JSONObject reviewToJSON(Review reviewObj) throws Exception {
+        JSONObject reviewJson = new JSONObject();
+        String idReview = Integer.toString(reviewObj.getId());
+        String idFilmeReview = Integer.toString(reviewObj.getMovieId());
+        String nomeUsuario = reviewObj.getUsername();
+        String notaReview = Integer.toString((int)reviewObj.getRating());
+        String tituloReview = reviewObj.getTitle();
+        String descricaoReview = reviewObj.getDescription();
+        String dateReview = reviewObj.getDate();
+        String editadoReview = reviewObj.getWasEdited() ? "true" : "false";
+        reviewJson.put("id", idReview);
+        reviewJson.put("id_filme", idFilmeReview);
+        reviewJson.put("nome_usuario", nomeUsuario);
+        reviewJson.put("nota", notaReview);
+        reviewJson.put("titulo", tituloReview);
+        reviewJson.put("descricao", descricaoReview);
+        reviewJson.put("data", dateReview);
+        reviewJson.put("editado", editadoReview);
+        return reviewJson;
     }
 }
